@@ -1,0 +1,9 @@
+node_modules/
+.next/
+out/
+.cf-api-stash/
+.wrangler/
+.env
+.env.local
+*.log
+*.tsbuildinfo
