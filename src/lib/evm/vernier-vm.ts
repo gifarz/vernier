@@ -212,6 +212,7 @@ export class VernierEvmRuntime {
         for (const contractKey of [
           "VernierEngine",
           "VernierRegimeVerifier",
+          "CoreWriterExecutionAdapter",
           "MockElysiumCoreWriter"
         ]) {
           try {
@@ -401,6 +402,7 @@ export class VernierEvmRuntime {
     maxCrossVenueDislocationBps: number;
     minSliceSizeE8: bigint;
     maxSliceSizeE8: bigint;
+    maxCumulativeSizeE8?: bigint;
     maxSequencerLagMs?: bigint;
     callbackTimeoutArbBlocks?: bigint;
     expiryTimestampMs?: bigint;
@@ -419,6 +421,7 @@ export class VernierEvmRuntime {
       maxCrossVenueDislocationBps: params.maxCrossVenueDislocationBps,
       minSliceSizeE8: params.minSliceSizeE8,
       maxSliceSizeE8: params.maxSliceSizeE8,
+      maxCumulativeSizeE8: params.maxCumulativeSizeE8 ?? params.maxSliceSizeE8 * 10n,
       maxSequencerLagMs: params.maxSequencerLagMs ?? 4000n,
       callbackTimeoutArbBlocks: params.callbackTimeoutArbBlocks ?? 15n,
       expiryTimestampMs: params.expiryTimestampMs ?? nowMs + 3_600_000n,
@@ -768,6 +771,7 @@ export class VernierEvmRuntime {
       maxCrossVenueDislocationBps: Number(m[13]),
       minSliceSize: fromE8(m[14]),
       maxSliceSize: fromE8(m[15]),
+      maxCumulativeSize: fromE8(m[30]),
       executedSize: fromE8(m[19]),
       executedNotionalUsd: fromE8(m[20]),
       revealedTotalSize: fromE8(m[21]),

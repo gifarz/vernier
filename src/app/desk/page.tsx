@@ -5,9 +5,9 @@ import { Footer } from "@/components/Footer";
 import { ExecutionDesk } from "@/components/ExecutionDesk";
 
 export const metadata: Metadata = {
-  title: "Execution Desk | Vernier on Elysium L2",
+  title: "Execution Desk (Sandbox) | Vernier",
   description:
-    "Live HyperCore WebSocket prices, TradingView candlestick charts, sealed iceberg mandates, 3 block anti spoofing rings, and guided interactive UI tour on Elysium L2."
+    "Pre-window sandbox desk with live Hyperliquid WebSocket charts, simulated EL1Read harness, sealed iceberg mandates with cumulative hard caps, and guided UI tour."
 };
 
 export default function DeskPage() {

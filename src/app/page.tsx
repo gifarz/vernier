@@ -27,7 +27,7 @@ const BENEFITS = [
     icon: Gauge,
     title: "Three block anti spoofing persistence",
     detail:
-      "Vernier samples EL1Read order book depth across distinct 100 ms Arbitrum Orbit blocks and sizes child orders against the persisted minimum depth, defeating fleeting fake walls."
+      "Vernier samples order book depth across distinct 100 ms Arbitrum Orbit blocks via a pluggable EL1Read adapter (simulated in sandbox today until Elysium ArbOS activation) and clamps child orders to the minimum persisted depth."
   },
   {
     icon: GlobeHemisphereWest,
@@ -60,7 +60,7 @@ const STEPS = [
     step: "03",
     title: "Execute depth slices and reveal TCA proof",
     description:
-      "Each slice reads live EL1Read ladders, emits a limit protected IOC order through ElysiumCoreWriter, reconciles callbacks, and unlocks a cryptographic implementation shortfall receipt."
+      "Each slice reads order book ladders through the pluggable EL1Read adapter (simulated in sandbox today until ArbOS activation), emits a limit protected IOC intent through the engine gated CoreWriter adapter, reconciles callbacks, and unlocks a TCA receipt."
   }
 ];
 
@@ -77,7 +77,7 @@ const SAFEGUARD_PROOFS = [
   },
   {
     guard: "Sequencer freshness check",
-    input: "EL1Read hcBlockNumber and millisecond timestamp",
+    input: "EL1Read adapter snapshot + millisecond timestamp",
     response: "Rejects stale snapshots and enforces monotonic HyperCore block progression"
   },
   {
@@ -87,7 +87,7 @@ const SAFEGUARD_PROOFS = [
   },
   {
     guard: "Self healing callback recovery",
-    input: "EL1Read.getUserPosition() delta after block timeout",
+    input: "EL1Read adapter position delta after block timeout",
     response: "Recovers dropped keeper callbacks by reading actual settled HyperCore position deltas"
   }
 ];
@@ -106,7 +106,7 @@ const FAQS = [
   {
     question: "How does Vernier defend against order book spoofing across the asynchronous write gap?",
     answer:
-      "Because EL1Read and ElysiumCoreWriter operate across a roughly 150 to 350 millisecond round trip, a naive single block depth check can be baited by a flashed wall on HyperCore. Vernier maintains a rolling three block depth ring keyed by ArbSys arbBlockNumber and sizes each IOC limit slice against the minimum persisted depth across multiple 100 ms Elysium blocks."
+      "Vernier targets Elysium's upcoming EL1Read and ElysiumCoreWriter precompiles across roughly 150 to 350 milliseconds, where naive single block depth checks can be baited by flashed walls. Vernier maintains a rolling three block depth ring keyed by ArbSys arbBlockNumber and sizes each IOC slice against the minimum persisted depth."
   },
   {
     question: "Can Vernier or a compromised keeper withdraw funds from my HyperCore account?",
@@ -116,7 +116,7 @@ const FAQS = [
   {
     question: "How does CoinGecko market data control smart contract execution decisions?",
     answer:
-      "EL1Read sees only the local HyperCore book, not whether global CEX liquidity on Binance, Bybit, or Coinbase has diverged. Our oracle service aggregates live CoinGecko cross venue tickers, 24 hour global volume, and OHLC realized volatility into an EIP 712 signed RegimeAttestation verified inside VernierRegimeVerifier.sol. If HyperCore trades at a localized squeeze premium, the contract pauses aggressive fills automatically."
+      "EL1Read sees only the local HyperCore book, not whether global CEX liquidity on Binance, Bybit, or Coinbase has diverged. Our signer service verifies CoinGecko cross venue tickers, 24 hour global volume, and OHLC log-return realized volatility (when live OHLC is available) into an EIP 712 RegimeAttestation checked inside VernierRegimeVerifier.sol."
   },
   {
     question: "What happens if an asynchronous ElysiumCoreWriter callback is delayed or duplicated?",
@@ -190,7 +190,7 @@ export default function HomePage() {
                   Three step execution loop
                 </span>
                 <h2 className="heading-3 text-white">
-                  Closed loop execution across EL1Read and ElysiumCoreWriter.
+                  Closed loop execution via pluggable EL1Read and CoreWriter adapters.
                 </h2>
               </div>
               <Link href="/desk?tour=1" className="btn-secondary w-fit">

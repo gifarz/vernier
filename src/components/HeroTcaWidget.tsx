@@ -88,7 +88,7 @@ export function HeroTcaWidget() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-2 w-2 rounded-full bg-white" aria-hidden="true" />
-          <span className="title-4 text-white">Live EL1Read and CoinGecko pre trade benchmark</span>
+          <span className="title-4 text-white">Live Hyperliquid L2 and CoinGecko pre trade benchmark</span>
         </div>
 
         <div className="flex items-center gap-1 p-1 rounded-lg bg-[#1F1F1F] border border-[#313131]">

@@ -7,7 +7,7 @@ const MCP_TOOLS = [
   {
     name: "vernier_simulate_pretrade_tca",
     description:
-      "Simulates HyperCore walk-the-book market sweep slippage vs Vernier depth-calibrated iceberg execution using live EL1Read L2 ladders and CoinGecko cross-venue liquidity.",
+      "Simulates HyperCore walk-the-book market sweep slippage vs Vernier depth-calibrated iceberg execution using live Hyperliquid public L2 ladders (pre-window feed prior to Elysium EL1Read ArbOS activation) and CoinGecko cross-venue liquidity.",
     inputSchema: {
       type: "object",
       properties: {
@@ -64,7 +64,7 @@ export const onRequestOptions = async () => jsonResponse({ ok: true });
 
 export const onRequestGet = async () =>
   jsonResponse({
-    protocol: "Vernier MCP Server (Elysium EL1Read + CoinGecko Market Intelligence)",
+    protocol: "Vernier MCP Server (Pre-window Hyperliquid Public L2 + CoinGecko Market Intelligence)",
     version: "1.0.0",
     supportedAssets: SUPPORTED_ASSETS.map((a) => a.symbol),
     tools: MCP_TOOLS

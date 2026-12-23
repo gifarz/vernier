@@ -27,6 +27,8 @@ contract VernierEngine is IElysiumCoreCallback {
     error MandateNotInFlight(uint256 mandateId);
     error CommitmentMismatch(bytes32 expectedCommitment, bytes32 actualCommitment);
     error IncompleteExecutionForFullReveal(uint256 executedE8, uint256 committedTotalE8);
+    error CumulativeCapReached(uint256 mandateId, uint256 executedE8, uint256 maxCumulativeSizeE8);
+    error RevealedSizeExceedsCap(uint256 totalSizeE8, uint256 maxCumulativeSizeE8);
 
     enum MandateStatus {
         NONE,
@@ -56,6 +58,7 @@ contract VernierEngine is IElysiumCoreCallback {
         uint32 maxCrossVenueDislocationBps;
         uint256 minSliceSizeE8;
         uint256 maxSliceSizeE8;
+        uint256 maxCumulativeSizeE8;
         uint64 maxSequencerLagMs;
         uint64 callbackTimeoutArbBlocks;
         uint64 expiryTimestampMs;
@@ -93,6 +96,7 @@ contract VernierEngine is IElysiumCoreCallback {
         uint256 activeIntentSizeE8;
         uint256 inFlightSinceArbBlock;
         int256 lastKnownPositionSziE8;
+        uint256 maxCumulativeSizeE8;
     }
 
     struct DepthSample {
@@ -227,6 +231,7 @@ contract VernierEngine is IElysiumCoreCallback {
             p.maxDepthParticipationBps > 10_000 ||
             p.minSliceSizeE8 == 0 ||
             p.maxSliceSizeE8 < p.minSliceSizeE8 ||
+            p.maxCumulativeSizeE8 < p.minSliceSizeE8 ||
             p.maxSequencerLagMs == 0 ||
             p.expiryTimestampMs <= p.referenceWallClockMs
         ) {
@@ -263,6 +268,7 @@ contract VernierEngine is IElysiumCoreCallback {
         m.callbackTimeoutArbBlocks = p.callbackTimeoutArbBlocks == 0 ? 30 : p.callbackTimeoutArbBlocks;
         m.expiryTimestampMs = p.expiryTimestampMs;
         m.lastKnownPositionSziE8 = pos.sziE8;
+        m.maxCumulativeSizeE8 = p.maxCumulativeSizeE8;
 
         // Snapshot t_0 arrival liquidity ladder for deterministic on-chain TCA benchmark upon reveal
         for (uint256 i = 0; i < 5; i++) {
@@ -316,6 +322,9 @@ contract VernierEngine is IElysiumCoreCallback {
         }
         if (m.status != MandateStatus.ACTIVE) {
             revert MandateNotActive(mandateId, m.status);
+        }
+        if (m.executedSizeE8 >= m.maxCumulativeSizeE8) {
+            revert CumulativeCapReached(mandateId, m.executedSizeE8, m.maxCumulativeSizeE8);
         }
 
         if (referenceWallClockMs >= m.expiryTimestampMs) {
@@ -405,8 +414,13 @@ contract VernierEngine is IElysiumCoreCallback {
         if (keeperRequestedCapE8 > 0 && keeperRequestedCapE8 < childSizeE8) {
             childSizeE8 = keeperRequestedCapE8;
         }
+        uint256 remainingHardCapE8 = m.maxCumulativeSizeE8 - m.executedSizeE8;
+        if (childSizeE8 > remainingHardCapE8) {
+            childSizeE8 = remainingHardCapE8;
+        }
 
-        if (childSizeE8 < m.minSliceSizeE8) {
+        bool isFinalTail = (childSizeE8 == remainingHardCapE8) || (keeperRequestedCapE8 > 0 && childSizeE8 == keeperRequestedCapE8);
+        if (childSizeE8 == 0 || (!isFinalTail && childSizeE8 < m.minSliceSizeE8)) {
             m.slicesPaused++;
             emit SlicePaused(
                 mandateId,
@@ -564,6 +578,7 @@ contract VernierEngine is IElysiumCoreCallback {
 
         bytes32 computed = keccak256(abi.encode(totalSizeE8, salt, scheduleSeed));
         if (computed != m.sizeCommitment) revert CommitmentMismatch(m.sizeCommitment, computed);
+        if (totalSizeE8 > m.maxCumulativeSizeE8) revert RevealedSizeExceedsCap(totalSizeE8, m.maxCumulativeSizeE8);
         if (m.executedSizeE8 < totalSizeE8) revert IncompleteExecutionForFullReveal(m.executedSizeE8, totalSizeE8);
 
         m.status = MandateStatus.COMPLETED;

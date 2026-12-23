@@ -103,8 +103,9 @@ export async function executeClientEvmAction(
 
   if (action === "bind_agent") {
     await rt.bindTradeAgent();
-    message = "Trade only HyperCore agent bound on VernierEngine.";
+    message = "Simulated trade only agent bound inside local EVM sandbox.";
   } else if (action === "create_mandate") {
+    const maxSlice = Number(body.maxSliceSize ?? 1000);
     const { mandateId } = await rt.createMandate({
       assetId,
       isBuy,
@@ -114,14 +115,15 @@ export async function executeClientEvmAction(
       maxSpreadBps: Number(body.maxSpreadBps ?? 25),
       maxCrossVenueDislocationBps: Number(body.maxCrossVenueDislocationBps ?? 28),
       minSliceSizeE8: toE8(Number(body.minSliceSize ?? 1)),
-      maxSliceSizeE8: toE8(Number(body.maxSliceSize ?? 1000)),
+      maxSliceSizeE8: toE8(maxSlice),
+      maxCumulativeSizeE8: toE8(Number(body.maxCumulativeSize ?? maxSlice * 5)),
       hcBlockNumber: book.hcBlockNumber
     });
-    message = `Committed sealed mandate #${mandateId} on VernierEngine. Parent order size hidden behind keccak256 commitment.`;
+    message = `Committed sealed mandate #${mandateId} in local EVM sandbox. Parent size hidden behind keccak256 commitment under a public cumulative hard cap.`;
   } else if (action === "sample_depth") {
     const mandateId = Number(body.mandateId ?? rt.activeMandateId);
     await rt.sampleBookDepth(mandateId, book.hcBlockNumber);
-    message = "Sampled live EL1Read L2 ladder into 100 ms Orbit anti spoofing depth ring.";
+    message = "Sampled Hyperliquid public L2 ladder into simulated EL1Read 3 block depth ring (local sandbox).";
   } else if (action === "execute_slice") {
     const mandateId = Number(body.mandateId ?? rt.activeMandateId);
     const requestedCapE8 = toE8(Number(body.requestedSliceCap ?? 0));
@@ -136,12 +138,12 @@ export async function executeClientEvmAction(
     });
 
     if (res.pausedReason) {
-      message = `On chain safeguard tripped: SlicePaused(${res.pausedReason}). Toxic execution avoided and logged on chain.`;
+      message = `Sandbox safeguard tripped: SlicePaused(${res.pausedReason}). Toxic execution avoided and logged in local EVM.`;
     } else if (!settleImmediately) {
       message =
-        "Emitted IOC child intent via ElysiumCoreWriter and simulated dropped keeper callback. Mandate is now locked IN_FLIGHT.";
+        "Emitted IOC child intent via mocked CoreWriter adapter and simulated dropped keeper callback. Mandate is locked IN_FLIGHT.";
     } else {
-      message = "Executed depth calibrated IOC child slice via ElysiumCoreWriter and reconciled callback fill.";
+      message = "Executed depth calibrated IOC slice via mocked CoreWriter adapter and reconciled callback fill in local sandbox.";
     }
   } else if (action === "auto_execute") {
     const mandateId = Number(body.mandateId ?? rt.activeMandateId);
@@ -172,7 +174,7 @@ export async function executeClientEvmAction(
     const mandateId = Number(body.mandateId ?? rt.activeMandateId);
     await rt.selfHealStuckIntent(mandateId, true);
     message =
-      "Self healed stuck IN_FLIGHT mandate by reading settled HyperCore position delta directly via EL1Read.";
+      "Self healed stuck IN_FLIGHT mandate in local sandbox using simulated EL1Read position delta.";
   } else if (action === "reveal_mandate") {
     const mandateId = Number(body.mandateId ?? rt.activeMandateId);
     await rt.revealAndCompleteMandate({
@@ -181,11 +183,11 @@ export async function executeClientEvmAction(
       salt: body.salt,
       scheduleSeed: body.scheduleSeed
     });
-    message = "Commitment verified on chain. Permanent TCA execution receipt minted.";
+    message = "Commitment verified in local sandbox EVM. Simulated TCA execution receipt generated.";
   } else if (action === "cancel_mandate") {
     const mandateId = Number(body.mandateId ?? rt.activeMandateId);
     await rt.cancelMandate(mandateId);
-    message = `Mandate #${mandateId} cancelled on chain.`;
+    message = `Mandate #${mandateId} cancelled in local EVM sandbox.`;
   } else {
     throw new Error(`Unsupported action: ${action}`);
   }

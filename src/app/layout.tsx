@@ -4,13 +4,13 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Vernier | Sealed iceberg and depth calibrated execution for HyperCore",
+  title: "Vernier | Pre-window prototype for HyperCore execution on Elysium L2",
   description:
-    "Execute large HyperCore orders on Elysium L2 without leaking parent size or walking thin books. Real time EL1Read depth persistence, ElysiumCoreWriter non custodial trade agents, and CoinGecko cross venue safeguards.",
+    "Pre-window prototype exploring sealed iceberg mandates, pluggable Elysium EL1Read and CoreWriter adapters, and CoinGecko cross venue safeguards. Interactive desk runs a local EVM sandbox with live Hyperliquid public feeds.",
   openGraph: {
-    title: "Vernier | Depth calibrated execution for HyperCore on Elysium",
+    title: "Vernier | Verifiable delegated execution prototype for HyperCore",
     description:
-      "Commit sealed execution mandates on Elysium L2 with 100 ms EL1Read anti spoofing guards, CoinGecko dislocation circuit breakers, and verifiable TCA receipts.",
+      "Pre-window prototype with compiled Solidity 0.8.26 contracts, cumulative hard caps, engine-gated adapters, and local EVM sandbox prior to Elysium ArbOS activation.",
     type: "website"
   }
 };

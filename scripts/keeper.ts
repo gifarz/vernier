@@ -3,23 +3,20 @@ import path from "node:path";
 import { createPublicClient, createWalletClient, http, type Abi } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { elysiumMainnet, elysiumTestnet, toE8 } from "../src/lib/chains";
+import { parseMandateTuple, runKeeperTick, type KeeperDeps } from "../src/lib/keeper-core";
 import { fetchCoinGeckoRegime, fetchHyperCoreBook } from "../src/lib/market-data";
 import { signCoinGeckoRegimeAttestation } from "../src/lib/regime-signer";
 
 /**
  * Vernier Standalone Asynchronous Multi-Block Keeper
  *
- * Unlike synchronous browser simulations, real ElysiumCoreWriter execution spans multiple
- * 100 ms Orbit blocks. This keeper runs an explicit state-machine loop against a deployed
- * VernierEngine on Elysium Testnet (99801) or Mainnet (99901):
- *   1. Polls ArbSys(0x64).arbBlockNumber() and VernierEngine.mandates(mandateId)
- *   2. Samples live depth into the 3-block ring buffer when blocks advance
- *   3. Signs an EIP-712 CoinGecko RegimeAttestation using server-only REGIME_SIGNER_PRIVATE_KEY
- *   4. Calls executeSlice() when ACTIVE; waits passively while IN_FLIGHT
- *   5. Calls reconcileStuckIntentViaEL1Read() if a callback stalls past callbackTimeoutArbBlocks
+ * Delegates all state-machine transitions to `src/lib/keeper-core.ts`:
+ *   - Respects contract-enforced `maxCumulativeSizeE8` hard cap AND optional private `KEEPER_TARGET_TOTAL_SIZE`
+ *   - Polls ArbSys(0x64).arbBlockNumber() and samples the 3-block depth ring on advancing blocks
+ *   - Signs EIP-712 CoinGecko attestations server-side via REGIME_SIGNER_PRIVATE_KEY
+ *   - Waits passively while IN_FLIGHT and self-heals via EL1Read position delta after timeout
+ *   - Auto-reveals commitment and stops cleanly once target is reached (when salt/seed are supplied)
  */
-
-const MANDATE_STATUS = ["NONE", "ACTIVE", "IN_FLIGHT", "COMPLETED", "CANCELLED"] as const;
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -44,7 +41,7 @@ async function main() {
       [
         "Missing required server environment variables for live Elysium keeper.",
         "Required: KEEPER_PRIVATE_KEY, REGIME_SIGNER_PRIVATE_KEY, VERNIER_ENGINE_ADDRESS, VERNIER_VERIFIER_ADDRESS",
-        "Optional: COINGECKO_API_KEY, ELYSIUM_TESTNET_RPC_URL, ELYSIUM_MAINNET_RPC_URL, KEEPER_POLL_MS"
+        "Optional: KEEPER_TARGET_TOTAL_SIZE, KEEPER_SALT, KEEPER_SCHEDULE_SEED, KEEPER_MAX_SLICE_SIZE, COINGECKO_API_KEY, KEEPER_POLL_MS"
       ].join("\n")
     );
     process.exit(1);
@@ -60,71 +57,39 @@ async function main() {
 
   const pollMs = Math.max(250, Number(process.env.KEEPER_POLL_MS || "1200"));
   const maxSliceCapE8 = toE8(Number(process.env.KEEPER_MAX_SLICE_SIZE || "0"));
+  const targetTotalSizeE8 = toE8(Number(process.env.KEEPER_TARGET_TOTAL_SIZE || "0"));
+  const salt = process.env.KEEPER_SALT as `0x${string}` | undefined;
+  const scheduleSeed = process.env.KEEPER_SCHEDULE_SEED as `0x${string}` | undefined;
+
   let lastSampledArbBlock = 0n;
 
-  console.log(
-    `Vernier async keeper online | network=${chain.name} (${chain.id}) | engine=${engineAddress} | mandate=#${mandateId} | keeper=${keeperAccount.address}`
-  );
-
-  while (true) {
-    try {
+  const deps: KeeperDeps = {
+    getArbBlockNumber: async () => {
       const arbBlockRaw = await publicClient.call({
         to: "0x0000000000000000000000000000000000000064",
         data: "0xa3b1b31d"
       });
-      const currentArbBlock = arbBlockRaw.data ? BigInt(arbBlockRaw.data) : 0n;
-
-      const m = (await publicClient.readContract({
+      return arbBlockRaw.data ? BigInt(arbBlockRaw.data) : 0n;
+    },
+    getMandate: async (id) => {
+      const raw = (await publicClient.readContract({
         address: engineAddress,
         abi: engineAbi,
         functionName: "mandates",
-        args: [mandateId]
+        args: [id]
       })) as any[];
-
-      const assetId = Number(m[2]);
-      const statusIdx = Number(m[4]);
-      const status = MANDATE_STATUS[statusIdx] ?? "NONE";
-      const callbackTimeoutBlocks = BigInt(m[17] ?? 30);
-      const inFlightSinceArbBlock = BigInt(m[28] ?? 0);
-
-      if (status === "NONE" || status === "COMPLETED" || status === "CANCELLED") {
-        console.log(`[arb #${currentArbBlock}] Mandate #${mandateId} terminal state: ${status}. Exiting loop.`);
-        break;
-      }
-
-      if (status === "IN_FLIGHT") {
-        const elapsed = currentArbBlock > inFlightSinceArbBlock ? currentArbBlock - inFlightSinceArbBlock : 0n;
-        console.log(
-          `[arb #${currentArbBlock}] Mandate #${mandateId} IN_FLIGHT (${elapsed}/${callbackTimeoutBlocks} blocks elapsed).`
-        );
-        if (elapsed >= callbackTimeoutBlocks) {
-          console.log(`[arb #${currentArbBlock}] Callback timeout reached — calling reconcileStuckIntentViaEL1Read...`);
-          const txHash = await walletClient.writeContract({
-            address: engineAddress,
-            abi: engineAbi,
-            functionName: "reconcileStuckIntentViaEL1Read",
-            args: [mandateId]
-          });
-          console.log(`  -> self-heal tx: ${txHash}`);
-        }
-        await sleep(pollMs);
-        continue;
-      }
-
-      // Advance depth persistence ring on fresh Orbit blocks
-      if (currentArbBlock > lastSampledArbBlock) {
-        const sampleHash = await walletClient.writeContract({
-          address: engineAddress,
-          abi: engineAbi,
-          functionName: "sampleBookDepth",
-          args: [mandateId]
-        });
-        lastSampledArbBlock = currentArbBlock;
-        console.log(`[arb #${currentArbBlock}] sampleBookDepth tx: ${sampleHash}`);
-      }
-
-      // Fetch live CoinGecko regime and sign strictly server-side using REGIME_SIGNER_PRIVATE_KEY
-      const refBook = await fetchHyperCoreBook(assetId, "normal", Boolean(m[3]));
+      return parseMandateTuple(raw);
+    },
+    sampleBookDepth: async (id) => {
+      return walletClient.writeContract({
+        address: engineAddress,
+        abi: engineAbi,
+        functionName: "sampleBookDepth",
+        args: [id]
+      });
+    },
+    getSignedRegime: async (assetId, isBuy) => {
+      const refBook = await fetchHyperCoreBook(assetId, "normal", isBuy);
       const regimeFeed = await fetchCoinGeckoRegime(assetId, refBook);
       const signed = await signCoinGeckoRegimeAttestation(
         regimeFeed,
@@ -132,22 +97,76 @@ async function main() {
         verifierAddress,
         regimePk
       );
-
-      const execHash = await walletClient.writeContract({
+      return {
+        attestation: signed.attestation,
+        signature: signed.signature,
+        source: regimeFeed.source,
+        globalVwapUsd: regimeFeed.globalVwapUsd
+      };
+    },
+    executeSlice: async (id, sliceCapE8, signed, wallClockMs) => {
+      return walletClient.writeContract({
         address: engineAddress,
         abi: engineAbi,
         functionName: "executeSlice",
-        args: [
-          mandateId,
-          maxSliceCapE8,
-          signed.attestation,
-          signed.signature,
-          BigInt(Date.now())
-        ]
+        args: [id, sliceCapE8, signed.attestation, signed.signature, wallClockMs]
       });
-      console.log(
-        `[arb #${currentArbBlock}] executeSlice tx: ${execHash} (CG source=${regimeFeed.source}, globalVwap=${regimeFeed.globalVwapUsd.toFixed(3)})`
-      );
+    },
+    reconcileStuckIntent: async (id) => {
+      return walletClient.writeContract({
+        address: engineAddress,
+        abi: engineAbi,
+        functionName: "reconcileStuckIntentViaEL1Read",
+        args: [id]
+      });
+    },
+    revealAndComplete: async (id, totalSizeE8, revealSalt, revealSeed) => {
+      return walletClient.writeContract({
+        address: engineAddress,
+        abi: engineAbi,
+        functionName: "revealAndCompleteMandate",
+        args: [id, totalSizeE8, revealSalt, revealSeed]
+      });
+    }
+  };
+
+  console.log(
+    `Vernier async keeper online | network=${chain.name} (${chain.id}) | engine=${engineAddress} | mandate=#${mandateId} | keeper=${keeperAccount.address} | targetE8=${targetTotalSizeE8}`
+  );
+
+  while (true) {
+    try {
+      const result = await runKeeperTick(deps, {
+        mandateId,
+        maxSliceCapE8,
+        targetTotalSizeE8,
+        salt,
+        scheduleSeed,
+        lastSampledArbBlock
+      });
+
+      if (result.action === "STOP_TERMINAL") {
+        console.log(`[arb #${result.arbBlock}] Terminal state ${result.status}. Exiting.`);
+        break;
+      }
+      if (result.action === "REVEALED_COMPLETE") {
+        console.log(`[arb #${result.arbBlock}] Target reached and revealed tx: ${result.txHash}. Exiting.`);
+        break;
+      }
+      if (result.action === "STOP_TARGET_REACHED") {
+        console.log(`[arb #${result.arbBlock}] Target/cap reached (executedE8=${result.executedSizeE8}). Exiting.`);
+        break;
+      }
+      if (result.action === "SELF_HEALED") {
+        console.log(`[arb #${result.arbBlock}] Self-healed stuck IN_FLIGHT intent tx: ${result.txHash}`);
+      } else if (result.action === "WAIT_IN_FLIGHT") {
+        console.log(`[arb #${result.arbBlock}] IN_FLIGHT (${result.elapsed}/${result.timeout} blocks). Waiting.`);
+      } else if (result.action === "EXECUTED_SLICE") {
+        lastSampledArbBlock = result.sampledArbBlock;
+        console.log(
+          `[arb #${result.arbBlock}] executeSlice tx: ${result.txHash} (capE8=${result.sliceCapE8}, CG=${result.regimeSource}, vwap=${result.globalVwapUsd.toFixed(3)})`
+        );
+      }
     } catch (err: any) {
       console.error(`Keeper cycle error: ${err?.shortMessage ?? err?.message ?? err}`);
     }

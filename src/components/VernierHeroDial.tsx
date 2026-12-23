@@ -253,7 +253,7 @@ export function VernierHeroDial() {
                     fontFamily="var(--font-geist-mono), monospace"
                   >
                     <textPath href="#vernierRimPath" startOffset="2%">
-                      VERNIER PROTOCOL · ELYSIUM L2 · EL1READ 100MS · COREWRITER · SEALED ICEBERG ·
+                      VERNIER PROTOCOL · PRE-WINDOW PROTOTYPE · ELYSIUM ADAPTERS · SEALED ICEBERG ·
                     </textPath>
                   </text>
 
@@ -495,8 +495,8 @@ export function VernierHeroDial() {
             {/* 2-Column Technical Spec Grid (like Aperture camera spec sheet) */}
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { label: "READ PRECOMPILE", value: "EL1Read (0x800)" },
-                { label: "WRITE LANE", value: "CoreWriter (0x801)" },
+                { label: "READ ADAPTER", value: "EL1Read (Pending ArbOS)" },
+                { label: "WRITE ADAPTER", value: "CoreWriter (Engine-Gated)" },
                 { label: "ANTI-SPOOF RING", value: "3 ArbSys Blocks" },
                 { label: "ORACLE VERIFIER", value: "CoinGecko EIP-712" },
                 { label: "PRIVACY MODEL", value: "keccak256 Iceberg" },

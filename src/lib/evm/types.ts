@@ -32,6 +32,7 @@ export interface DevnetMandateView {
   maxCrossVenueDislocationBps: number;
   minSliceSize: number;
   maxSliceSize: number;
+  maxCumulativeSize: number;
   executedSize: number;
   executedNotionalUsd: number;
   revealedTotalSize: number;

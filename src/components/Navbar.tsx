@@ -36,6 +36,19 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 inset-x-0 z-40 w-full bg-[#05070a]/92 backdrop-blur-xl border-b border-[#1e2636]">
+        <div className="w-full bg-[#1a1508] border-b border-[#f59e0b]/25 px-5 sm:px-6 lg:px-10 py-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-center">
+          <span className="caption-5 font-mono text-[#fcd34d]">
+            PRE-WINDOW SANDBOX — Not yet deployed on Elysium (ArbOS EL1Read upgrade pending)
+          </span>
+          <a
+            href="https://github.com/gifarz/vernier#pre-window-prototype-disclosure-important"
+            target="_blank"
+            rel="noreferrer"
+            className="caption-5 font-mono text-[#fde68a] underline underline-offset-2 hover:text-white"
+          >
+            Status &amp; RPC probe
+          </a>
+        </div>
         <nav
           aria-label="Primary navigation"
           className="w-full h-16 px-5 sm:px-6 lg:px-10 flex items-center justify-between gap-6"

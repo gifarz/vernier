@@ -7,7 +7,7 @@
 [![Status](https://img.shields.io/badge/Status-Pre--Window_Prototype_(Dec_2026)-F59E0B?style=for-the-badge&labelColor=0C1017)](https://github.com/gifarz/vernier)
 [![License](https://img.shields.io/badge/License-MIT-FFFFFF?style=for-the-badge&labelColor=0C1017)](./LICENSE)
 [![Solidity](https://img.shields.io/badge/Solidity-0.8.26_(viaIR)-60A5FA?style=for-the-badge&labelColor=0C1017)](./contracts/VernierEngine.sol)
-[![Contract Tests](https://img.shields.io/badge/Sandbox_Tests-7%2F7_Passing-22C55E?style=for-the-badge&labelColor=0C1017)](./test/vernier.contracts.test.ts)
+[![Contract Tests](https://img.shields.io/badge/Tests-13%2F13_Passing-22C55E?style=for-the-badge&labelColor=0C1017)](./test/vernier.contracts.test.ts)
 [![Interactive Demo](https://img.shields.io/badge/Demo-vernier--tools.pages.dev-2563EB?style=for-the-badge&labelColor=0C1017)](https://vernier-tools.pages.dev)
 
 **Verifiable delegated execution for HyperCore on Elysium L2 — sealed mandates, sub-second anti-spoofing persistence, and cross-venue risk guards.**
@@ -22,7 +22,7 @@
 > This repository (`v0.1-prewindow-prototype`, authored **December 23, 2026**) is a **pre-window architecture prototype and interactive simulation** built ahead of the **Elysium Precompiles Hackathon build window (Jan 21 – Feb 4, 2027)**.
 >
 > **What is real right now vs. simulated (verified Dec 23, 2026):**
-> - **Real:** Compiled Solidity `0.8.26` contracts (`VernierEngine`, `VernierRegimeVerifier`, pluggable `EL1ReadBookAdapter` and `CoreWriterExecutionAdapter`), 7/7 adversarial EVM tests, standalone async keeper (`scripts/keeper.ts`), live Hyperliquid WebSocket prices/candles/L2 books (`wss://api.hyperliquid.xyz/ws` + `/info`), and live Elysium RPC probe (`scripts/probe-elysium.ts`).
+> - **Real:** Compiled Solidity `0.8.26` contracts (`VernierEngine` with contract-enforced `maxCumulativeSizeE8` hard cap, `VernierRegimeVerifier`, engine-gated `CoreWriterExecutionAdapter` with one-time `setEngine`, and `EL1ReadBookAdapter`), 13/13 tests (9 Solidity EVM adversarial/deploy tests + 4 async keeper unit tests), live Hyperliquid WebSocket prices/candles/L2 books (`wss://api.hyperliquid.xyz/ws` + `/info`), and live Elysium RPC probe (`scripts/probe-elysium.ts`).
 > - **Not yet active on-chain (blocked on ArbOS upgrade):** Probing live Elysium RPCs on Dec 23, 2026 shows:
 >   - **Elysium Testnet (`99801`):** `ArbSys(0x64).arbBlockNumber()` is **live** (`0x2416b59`). Addresses `0x800..0x812` return sentinel bytecode `0xfe` and revert with `EL1ReadUnavailable(2)` (`0xf879cf5f...2`).
 >   - **Elysium Mainnet (`99901`):** `ArbSys(0x64).arbBlockNumber()` is **live** (`0x1c930ef`). Addresses `0x800`/`0x801` currently have empty code (`0x`).
@@ -49,13 +49,13 @@ Native exchanges already offer basic TWAP and iceberg orders for solo traders. V
 Because official Elysium `EL1Read` and `ElysiumCoreWriter` ABIs and addresses are still rolling out via ArbOS upgrade (and testnet `0x800..0x812` sentinels indicate a HyperEVM-style multi-address layout), `VernierEngine.sol` **never hardcodes precompile ABIs or addresses**.
 
 ```text
-VernierEngine.sol (immutable mandate, 3-block ring, commit-reveal, TCA math)
-   ├── IVernierBookAdapter       ──► EL1ReadBookAdapter.sol      ──► Official EL1Read (post-ArbOS)
-   ├── IVernierExecutionAdapter  ──► CoreWriterExecutionAdapter.sol ──► Official ElysiumCoreWriter
+VernierEngine.sol (immutable mandate, maxCumulativeSizeE8 cap, 3-block ring, commit-reveal, TCA math)
+   ├── IVernierBookAdapter       ──► EL1ReadBookAdapter.sol          ──► Official EL1Read (post-ArbOS)
+   ├── IVernierExecutionAdapter  ──► CoreWriterExecutionAdapter.sol  ──► Official ElysiumCoreWriter (engine-gated, 1x setEngine)
    └── VernierRegimeVerifier.sol ──► EIP-712 CoinGecko Attestation Signer (server-only env key)
 ```
 
-When Kinetiq publishes the final precompile ABIs/addresses on or before **Jan 21, 2027**, only the two thin adapter contracts change — `VernierEngine`, commit-reveal accounting, `IN_FLIGHT` locking, and TCA proofs remain untouched.
+> **Adapter Compatibility Caveat:** The adapter seam isolates `VernierEngine` from changing precompile addresses and most ABI details, but the current adapters still reflect speculative `IEL1Read` / `IElysiumCoreWriter` structs. When Kinetiq publishes the official ArbOS ABI, verify callback registration, escrow/prefunding requirements, return shapes, and async intent semantics directly against Elysium testnet before production deployment.
 
 ---
 
@@ -101,7 +101,7 @@ npm run probe:elysium
 # Compile Solidity 0.8.26 smart contracts (viaIR)
 npm run compile:contracts
 
-# Run 7 adversarial Solidity EVM tests (local sandbox harnesses)
+# Run all 13 tests (9 Solidity EVM contract tests + 4 async keeper unit tests)
 npm run test:contracts
 
 # Launch local web app

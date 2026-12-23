@@ -5,7 +5,8 @@
   "description": "Vernier — Sealed iceberg and depth-calibrated execution engine for HyperCore on Elysium L2",
   "scripts": {
     "compile:contracts": "tsx scripts/compile-contracts.ts",
-    "test:contracts": "tsx --test test/vernier.contracts.test.ts",
+    "test:contracts": "tsx --test test/vernier.contracts.test.ts test/vernier.keeper.test.ts",
+    "test:all": "tsx --test test/vernier.contracts.test.ts test/vernier.keeper.test.ts",
     "probe:elysium": "tsx scripts/probe-elysium.ts",
     "keeper:elysium": "tsx scripts/keeper.ts",
     "deploy:elysium": "tsx scripts/deploy-elysium.ts",

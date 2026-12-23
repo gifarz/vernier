@@ -60,7 +60,7 @@ const SCENARIO_OPTIONS: Array<{
   {
     id: "spoof_wall",
     label: "150 ms spoof wall ($1.5M fake depth)",
-    description: "Flashes a 1 block wall on EL1Read. Vernier clamps size to 3 block persisted minimum."
+    description: "Flashes a 1 block wall in the simulated EL1Read harness. Vernier clamps size to 3 block persisted minimum."
   },
   {
     id: "hypercore_squeeze",
@@ -74,13 +74,13 @@ const SCENARIO_OPTIONS: Array<{
   },
   {
     id: "stale_sequencer",
-    label: "Stale EL1Read snapshot (9.5s lag)",
+    label: "Stale EL1Read harness (9.5s lag)",
     description: "Simulates sequencer feed delay exceeding maxSequencerLagMs."
   },
   {
     id: "callback_delay",
     label: "Dropped keeper callback",
-    description: "Leaves intent IN_FLIGHT so you can self heal via EL1Read position delta."
+    description: "Leaves intent IN_FLIGHT so you can self heal via simulated EL1Read position delta."
   }
 ];
 
@@ -115,10 +115,10 @@ const DESK_TOUR_STEPS: TourStep[] = [
   {
     id: "book",
     target: "el1read-book",
-    tag: "STEP 04 · EL1READ",
-    title: "Live order book and 3 block anti spoof ring",
+    tag: "STEP 04 · ADAPTER",
+    title: "Live Hyperliquid book and 3 block anti spoof ring",
     description:
-      "Vernier samples EL1Read across distinct 100 ms Arbitrum Orbit blocks keyed by ArbSys(0x64).arbBlockNumber() and clamps each child order to the minimum persisted depth — neutralizing 1 block fake walls.",
+      "The desk streams Hyperliquid's public L2 book while feeding a simulated EL1Read harness in the local EVM sandbox. Vernier samples depth across distinct 100 ms ArbSys blocks and clamps each child order to the minimum persisted depth.",
     tip: "Use + Sample 100 ms block to populate consecutive ring slots manually."
   },
   {
@@ -464,6 +464,8 @@ export function ExecutionDesk() {
 
     const minSlice = Math.max(parsedSize * 0.03, selectedAsset.defaultMinSlice * 0.25);
     const maxSlice = Math.max(minSlice * 1.5, parsedSize * 0.38);
+    // Public hard ceiling hides exact sealed size while enforcing an unbreakable contract overshoot bound
+    const maxCumulativeSize = Number((parsedSize * 1.25).toFixed(6));
 
     const updated = await dispatchAction("create_mandate", {
       assetId,
@@ -474,7 +476,8 @@ export function ExecutionDesk() {
       maxSpreadBps: Math.round(spread),
       maxCrossVenueDislocationBps: Math.round(disloc),
       minSliceSize: minSlice,
-      maxSliceSize: maxSlice
+      maxSliceSize: maxSlice,
+      maxCumulativeSize
     });
 
     if (updated?.activeMandate) {
@@ -841,7 +844,7 @@ export function ExecutionDesk() {
             {/* CENTER (310px): TABBED ORDER BOOK | TRADES + 3-BLOCK ANTI-SPOOF RING */}
             <section
               data-tour="el1read-book"
-              aria-label="Live EL1Read order book and trade prints"
+              aria-label="Live Hyperliquid order book and trade prints"
               className="panel-obsidian rounded-2xl p-4 flex flex-col justify-between gap-3"
             >
               <div className="flex flex-col gap-3">
@@ -1416,6 +1419,7 @@ export function ExecutionDesk() {
 
                       <div className="flex flex-wrap items-center justify-between gap-2 caption-5 font-mono text-[#8e96a4]">
                         <span>Filled slices: {activeMandate.slicesFilled} · Paused toxic: {activeMandate.slicesPaused}</span>
+                        <span>Hard Cap: {activeMandate.maxCumulativeSize.toLocaleString(undefined, { maximumFractionDigits: 3 })} {activeMandate.assetSymbol}</span>
                         <span>Commitment: {shortHex(activeMandate.sizeCommitment, 10, 6)}</span>
                       </div>
                     </div>
