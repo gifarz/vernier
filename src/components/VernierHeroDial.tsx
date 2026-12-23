@@ -105,7 +105,7 @@ export function VernierHeroDial() {
   const isUp = activeContext.change24hPct >= 0;
 
   return (
-    <section className="aperture-stage relative pt-24 pb-12 md:pt-28 md:pb-16 px-4 overflow-hidden border-b border-[#1e2636]">
+    <section className="aperture-stage relative pt-10 pb-14 md:pt-14 md:pb-16 px-5 sm:px-6 lg:px-10 overflow-hidden border-b border-[#1e2636]">
       <div className="mx-auto max-w-7xl relative">
         {/* Asymmetric Split Hero (Aperture-inspired layout) */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-6 items-center min-h-[540px]">

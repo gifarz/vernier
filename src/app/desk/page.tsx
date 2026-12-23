@@ -14,10 +14,10 @@ export default function DeskPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#05070a] text-white">
       <Navbar />
-      <main id="main-content" className="flex-1 pt-24 pb-16 px-4">
+      <main id="main-content" className="flex-1 py-6 px-5 sm:px-6 lg:px-10">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-7xl h-[600px] rounded-3xl bg-[#0c1017] animate-pulse" />
+            <div className="w-full h-[640px] rounded-2xl bg-[#0c1017] animate-pulse" />
           }
         >
           <ExecutionDesk />

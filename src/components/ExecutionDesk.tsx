@@ -197,6 +197,7 @@ export function ExecutionDesk() {
   // Interactive Spotlight UI Tour state
   const [tourOpen, setTourOpen] = useState<boolean>(false);
   const [showTourPrompt, setShowTourPrompt] = useState<boolean>(false);
+  const [bookPanelTab, setBookPanelTab] = useState<"book" | "trades">("book");
 
   // Client-side sealed iceberg secret (never sent to chain until revealAndCompleteMandate)
   const [draftSalt, setDraftSalt] = useState<`0x${string}`>(() =>
@@ -553,7 +554,7 @@ export function ExecutionDesk() {
   const activeLiveCtx = liveMarket.activeContext;
 
   return (
-    <div className="mx-auto max-w-[1440px] flex flex-col gap-5">
+    <div className="mx-auto max-w-[1640px] w-full flex flex-col gap-5">
       {/* INTERACTIVE FIRST-VISIT WELCOME PILL (non-blocking) */}
       {showTourPrompt && !tourOpen && (
         <div className="p-3 px-4 rounded-2xl bg-[#0f172a] border border-[#2563eb]/50 flex flex-wrap items-center justify-between gap-3">
@@ -799,581 +800,634 @@ export function ExecutionDesk() {
 
       {loadingInitial || !state || !displayedBook ? (
         <div
-          className="grid grid-cols-1 lg:grid-cols-12 gap-5"
+          className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_310px_350px] gap-5"
           aria-busy="true"
           aria-label="Loading execution workspace"
         >
-          <div className="lg:col-span-4 h-[680px] rounded-2xl bg-[#0c1017] animate-pulse" />
-          <div className="lg:col-span-8 flex flex-col gap-5">
-            <div className="h-[370px] rounded-2xl bg-[#0c1017] animate-pulse" />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="h-[320px] rounded-2xl bg-[#0c1017] animate-pulse" />
-              <div className="h-[320px] rounded-2xl bg-[#0c1017] animate-pulse" />
-            </div>
-          </div>
+          <div className="h-[520px] rounded-2xl bg-[#0c1017] animate-pulse" />
+          <div className="h-[520px] rounded-2xl bg-[#0c1017] animate-pulse" />
+          <div className="h-[520px] rounded-2xl bg-[#0c1017] animate-pulse" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT COLUMN (4 cols): 1. SEALED MANDATE TICKET */}
-          <section
-            data-tour="mandate-ticket"
-            aria-label="Create sealed iceberg mandate"
-            className="lg:col-span-4 panel-obsidian rounded-2xl p-4 flex flex-col gap-4"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h1 className="title-2 text-white">1. Sealed mandate ticket</h1>
-              <span className="py-0.5 px-2.5 rounded-full bg-[#111722] border border-[#243047] caption-5 font-mono text-[#60a5fa]">
-                EVM 0.8.26
-              </span>
+        <div className="flex flex-col gap-5">
+          {/* MAIN 3-COLUMN TRADING TERMINAL (Chart | Order Book / Trades | Mandate Ticket) */}
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_310px_350px] gap-5 items-stretch">
+            {/* LEFT (FLEX): TALL REAL-TIME CHART STAGE */}
+            <div className="min-w-0 flex flex-col">
+              <LiveCharts
+                symbol={selectedAsset.symbol}
+                priceDecimals={selectedAsset.priceDecimals}
+                interval={chartInterval}
+                onIntervalChange={setChartInterval}
+                candles={liveMarket.candles}
+                candlesKey={liveMarket.candlesKey}
+                candlesLoading={liveMarket.candlesLoading}
+                midPrice={displayedBook.midPrice}
+                bids={displayedBook.bids}
+                asks={displayedBook.asks}
+                globalVwapUsd={state.regime.globalVwapUsd}
+                arrivalMidUsd={activeMandate?.arrivalMidUsd}
+                achievedVwapUsd={activeMandate?.tca.achievedVwapUsd}
+                maxSlippageBps={Math.max(5, Number(maxSlippageBps) || 45)}
+                isBuy={isBuy}
+                mandateSize={validSize ? parsedSize : selectedAsset.defaultMandateSize}
+                maxDepthParticipationBps={Math.max(100, Math.round((Number(maxDepthSharePct) || 25) * 100))}
+                scenario={scenario}
+                trades={liveMarket.trades}
+                wsStatus={liveMarket.wsStatus}
+              />
             </div>
 
-            {/* Non-custodial agent badge */}
-            <div className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex items-center justify-between gap-2">
-              <div className="flex flex-col gap-0.5">
-                <span className="caption-3 text-white flex items-center gap-1.5">
-                  <LockKey size={14} weight="fill" className="text-[#22c55e]" aria-hidden="true" />
-                  HyperCore trade only agent
-                </span>
-                <span className="caption-5 font-mono text-[#8e96a4]">
-                  {shortHex(state.tradeAgentAddress, 8, 6)} · Zero withdrawal right
-                </span>
-              </div>
-              {state.agentBound ? (
-                <span className="py-0.5 px-2.5 rounded-full bg-[#22c55e]/15 border border-[#22c55e]/40 caption-4 font-mono text-[#86efac]">
-                  Bound
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={() => dispatchAction("bind_agent")}
-                  className="btn-secondary !py-1 !px-2.5"
-                >
-                  Bind agent
-                </button>
-              )}
-            </div>
-
-            <form onSubmit={handleCreateMandate} className="flex flex-col gap-4">
-              {/* Direction */}
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-full bg-[#080b10] border border-[#1e2636]">
-                <button
-                  type="button"
-                  onClick={() => setIsBuy(true)}
-                  className={`py-2 px-3 rounded-full button-sm transition-colors duration-300 ease-vernier ${
-                    isBuy ? "bg-[#22c55e] text-[#05070a]" : "text-[#8e96a4] hover:text-white"
-                  }`}
-                >
-                  Buy mandate
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsBuy(false)}
-                  className={`py-2 px-3 rounded-full button-sm transition-colors duration-300 ease-vernier ${
-                    !isBuy ? "bg-[#ef4444] text-white" : "text-[#8e96a4] hover:text-white"
-                  }`}
-                >
-                  Sell mandate
-                </button>
-              </div>
-
-              {/* Sealed parent order size */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="total-size-input" className="caption-2 text-[#8e96a4]">
-                    Sealed parent size ({selectedAsset.symbol})
-                  </label>
-                  <span className="caption-5 text-[#60a5fa] flex items-center gap-1 font-mono">
-                    <EyeSlash size={12} aria-hidden="true" />
-                    Hidden on chain
-                  </span>
-                </div>
-                <input
-                  id="total-size-input"
-                  type="number"
-                  step="any"
-                  min="0.001"
-                  required
-                  value={totalSizeInput}
-                  onChange={(e) => setTotalSizeInput(e.target.value)}
-                  className="w-full py-2.5 px-3.5 rounded-xl bg-[#080b10] border border-[#243047] focus:border-[#3b82f6] text-white font-mono body-2 tabular-nums transition-colors"
-                />
-                <div className="flex items-center justify-between px-1 caption-5 font-mono text-[#8e96a4]">
-                  <span>
-                    Notional ≈ $
-                    {Math.round(
-                      (validSize ? parsedSize : selectedAsset.defaultMandateSize) * displayedBook.midPrice
-                    ).toLocaleString()}
-                  </span>
-                  <span>Mid ${fmtPx(displayedBook.midPrice, selectedAsset.priceDecimals)}</span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-0.5">
-                  <span className="caption-5 font-mono text-[#64748b] uppercase">
-                    keccak256 size commitment
-                  </span>
-                  <span className="caption-4 font-mono text-[#93c5fd] break-all">
-                    {shortHex(draftCommitment, 14, 10)}
-                  </span>
-                </div>
-              </div>
-
-              {/* 4 Microstructure guardrails */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="max-slip-input" className="caption-4 text-[#8e96a4]">
-                    Max slippage (bps)
-                  </label>
-                  <input
-                    id="max-slip-input"
-                    type="number"
-                    min="5"
-                    max="1500"
-                    required
-                    value={maxSlippageBps}
-                    onChange={(e) => setMaxSlippageBps(e.target.value)}
-                    className="w-full py-2 px-3 rounded-xl bg-[#080b10] border border-[#1e2636] focus:border-[#3b82f6] text-white font-mono body-5 tabular-nums"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="depth-share-input" className="caption-4 text-[#8e96a4]">
-                    Max depth share (%)
-                  </label>
-                  <input
-                    id="depth-share-input"
-                    type="number"
-                    min="2"
-                    max="100"
-                    required
-                    value={maxDepthSharePct}
-                    onChange={(e) => setMaxDepthSharePct(e.target.value)}
-                    className="w-full py-2 px-3 rounded-xl bg-[#080b10] border border-[#1e2636] focus:border-[#3b82f6] text-white font-mono body-5 tabular-nums"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="cg-disloc-input" className="caption-4 text-[#8e96a4]">
-                    CoinGecko cap (bps)
-                  </label>
-                  <input
-                    id="cg-disloc-input"
-                    type="number"
-                    min="5"
-                    max="500"
-                    required
-                    value={maxDislocationBps}
-                    onChange={(e) => setMaxDislocationBps(e.target.value)}
-                    className="w-full py-2 px-3 rounded-xl bg-[#080b10] border border-[#1e2636] focus:border-[#3b82f6] text-white font-mono body-5 tabular-nums"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="spread-cap-input" className="caption-4 text-[#8e96a4]">
-                    Max spread (bps)
-                  </label>
-                  <input
-                    id="spread-cap-input"
-                    type="number"
-                    min="2"
-                    max="300"
-                    required
-                    value={maxSpreadBps}
-                    onChange={(e) => setMaxSpreadBps(e.target.value)}
-                    className="w-full py-2 px-3 rounded-xl bg-[#080b10] border border-[#1e2636] focus:border-[#3b82f6] text-white font-mono body-5 tabular-nums"
-                  />
-                </div>
-              </div>
-
-              {/* Pre-trade walk-the-book benchmark */}
-              {preTradeTca && (
-                <div className="p-3.5 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span className="caption-3 text-white">Pre trade TCA estimate</span>
-                    <span className="caption-4 font-mono text-[#60a5fa]">
-                      ~{preTradeTca.estimatedChildSlices} slices
-                    </span>
+            {/* CENTER (310px): TABBED ORDER BOOK | TRADES + 3-BLOCK ANTI-SPOOF RING */}
+            <section
+              data-tour="el1read-book"
+              aria-label="Live EL1Read order book and trade prints"
+              className="panel-obsidian rounded-2xl p-4 flex flex-col justify-between gap-3"
+            >
+              <div className="flex flex-col gap-3">
+                {/* Order Book / Trades Underline Tabs */}
+                <div className="flex items-center justify-between border-b border-[#1e2636] pb-2">
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setBookPanelTab("book")}
+                      className={`caption-3 font-mono pb-1.5 -mb-2.5 border-b-2 transition-colors duration-300 ${
+                        bookPanelTab === "book"
+                          ? "text-white border-[#3b82f6]"
+                          : "text-[#64748b] border-transparent hover:text-white"
+                      }`}
+                    >
+                      Order Book
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBookPanelTab("trades")}
+                      className={`caption-3 font-mono pb-1.5 -mb-2.5 border-b-2 transition-colors duration-300 ${
+                        bookPanelTab === "trades"
+                          ? "text-white border-[#3b82f6]"
+                          : "text-[#64748b] border-transparent hover:text-white"
+                      }`}
+                    >
+                      Trades
+                    </button>
                   </div>
-                  <div className="flex items-center justify-between tabular-nums">
-                    <span className="caption-4 text-[#8e96a4]">Market sweep cost</span>
-                    <span className="caption-3 font-mono text-[#ef4444]">
-                      -${Math.round(preTradeTca.naiveSweepSlippageCostUsd).toLocaleString()} (
-                      {preTradeTca.naiveSweepImpactBps} bps)
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between tabular-nums">
-                    <span className="caption-4 text-white">Vernier projected savings</span>
-                    <span className="caption-3 font-mono text-[#22c55e]">
-                      +${Math.round(preTradeTca.projectedSavingsUsd).toLocaleString()} (
-                      {preTradeTca.projectedSavingsBps} bps)
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={busyAction !== null}
-                className="btn-primary w-full justify-center !py-3"
-              >
-                <ShieldCheck size={17} weight="fill" aria-hidden="true" />
-                <span>
-                  {busyAction === "create_mandate"
-                    ? "Committing mandate on EVM..."
-                    : "COMMIT SEALED MANDATE"}
-                </span>
-              </button>
-            </form>
-          </section>
-
-          {/* RIGHT WORKBENCH (8 cols) */}
-          <div className="lg:col-span-8 flex flex-col gap-5">
-            {/* UPPER: REAL-TIME TRADINGVIEW + DEPTH + SLIPPAGE CHARTS */}
-            <LiveCharts
-              symbol={selectedAsset.symbol}
-              priceDecimals={selectedAsset.priceDecimals}
-              interval={chartInterval}
-              onIntervalChange={setChartInterval}
-              candles={liveMarket.candles}
-              candlesLoading={liveMarket.candlesLoading}
-              midPrice={displayedBook.midPrice}
-              bids={displayedBook.bids}
-              asks={displayedBook.asks}
-              globalVwapUsd={state.regime.globalVwapUsd}
-              arrivalMidUsd={activeMandate?.arrivalMidUsd}
-              achievedVwapUsd={activeMandate?.tca.achievedVwapUsd}
-              maxSlippageBps={Math.max(5, Number(maxSlippageBps) || 45)}
-              isBuy={isBuy}
-              mandateSize={validSize ? parsedSize : selectedAsset.defaultMandateSize}
-              maxDepthParticipationBps={Math.max(100, Math.round((Number(maxDepthSharePct) || 25) * 100))}
-              scenario={scenario}
-              trades={liveMarket.trades}
-              wsStatus={liveMarket.wsStatus}
-            />
-
-            {/* LOWER SPLIT: EL1Read BOOK/COINGECKO + EXECUTION/STRESS/TCA */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-              {/* 2. EL1READ L2 ORDER BOOK + 3-BLOCK RING + COINGECKO */}
-              <section
-                aria-label="Live EL1Read depth and CoinGecko cross venue intelligence"
-                className="panel-obsidian rounded-2xl p-4 flex flex-col gap-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="title-3 text-white">2. EL1Read and CoinGecko</h2>
-                  <span className="py-0.5 px-2 rounded-full bg-[#080b10] border border-[#1e2636] caption-5 font-mono text-[#8e96a4]">
-                    HC #{displayedBook.hcBlockNumber.toLocaleString()}
+                  <span className="caption-5 font-mono text-[#64748b]">
+                    {displayedBook.source === "hyperliquid_live" ? "HL API" : "MIRROR"}
                   </span>
                 </div>
 
-                {/* Live L2 Ladder */}
-                <div
-                  data-tour="el1read-book"
-                  className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="caption-4 font-mono text-white">
-                      {displayedBook.symbol} L2 ({displayedBook.source === "hyperliquid_live" ? "HL API" : "MIRROR"})
-                    </span>
-                    <span className="caption-5 font-mono text-[#8e96a4]">
-                      Spread {displayedBook.spreadBps} bps
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 caption-5 text-[#64748b] font-mono">
-                    <span>Price</span>
-                    <span className="text-right">Size</span>
-                    <span className="text-right">Notional</span>
-                  </div>
-
-                  {/* Asks */}
-                  <div className="flex flex-col gap-1">
-                    {[...displayedBook.asks].reverse().map((lvl, idx) => {
-                      const ratio = Math.min(1, Math.max(0.05, lvl.size / maxVisibleLevelSize));
-                      return (
-                        <div key={`ask-${idx}`} className="relative overflow-hidden rounded py-1 px-2">
-                          <div
-                            style={{ transform: `scaleX(${ratio})` }}
-                            className="absolute inset-0 origin-right bg-[#ef4444]/15 transition-transform duration-300 ease-vernier"
-                            aria-hidden="true"
-                          />
-                          <div className="relative grid grid-cols-3 caption-4 font-mono tabular-nums">
-                            <span className="text-[#ef4444]">
-                              {fmtPx(lvl.price, selectedAsset.priceDecimals)}
-                            </span>
-                            <span className="text-right text-white">
-                              {lvl.size.toLocaleString(undefined, {
-                                maximumFractionDigits: selectedAsset.sizeDecimals
-                              })}
-                            </span>
-                            <span className="text-right text-[#8e96a4]">
-                              ${Math.round(lvl.notionalUsd).toLocaleString()}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Mid Bar */}
-                  <div className="py-1.5 px-2.5 rounded-lg bg-[#111722] border border-[#1e2636] flex items-center justify-between tabular-nums">
-                    <span className="caption-3 font-mono text-white">
-                      Mid ${fmtPx(displayedBook.midPrice, selectedAsset.priceDecimals)}
-                    </span>
-                    <span className="caption-5 font-mono text-[#8e96a4]">
-                      Lag {Math.max(0, Date.now() - displayedBook.hcTimestampMs)} ms
-                    </span>
-                  </div>
-
-                  {/* Bids */}
-                  <div className="flex flex-col gap-1">
-                    {displayedBook.bids.map((lvl, idx) => {
-                      const ratio = Math.min(1, Math.max(0.05, lvl.size / maxVisibleLevelSize));
-                      return (
-                        <div key={`bid-${idx}`} className="relative overflow-hidden rounded py-1 px-2">
-                          <div
-                            style={{ transform: `scaleX(${ratio})` }}
-                            className="absolute inset-0 origin-right bg-[#22c55e]/15 transition-transform duration-300 ease-vernier"
-                            aria-hidden="true"
-                          />
-                          <div className="relative grid grid-cols-3 caption-4 font-mono tabular-nums">
-                            <span className="text-[#22c55e]">
-                              {fmtPx(lvl.price, selectedAsset.priceDecimals)}
-                            </span>
-                            <span className="text-right text-white">
-                              {lvl.size.toLocaleString(undefined, {
-                                maximumFractionDigits: selectedAsset.sizeDecimals
-                              })}
-                            </span>
-                            <span className="text-right text-[#8e96a4]">
-                              ${Math.round(lvl.notionalUsd).toLocaleString()}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* 3-block ArbSys anti-spoofing ring */}
-                  <div className="pt-2 border-t border-[#1e2636] flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <span className="caption-4 font-mono text-white flex items-center gap-1">
-                        <Cube size={13} className="text-[#60a5fa]" aria-hidden="true" />
-                        3 block depth ring
-                      </span>
-                      <button
-                        type="button"
-                        disabled={!activeMandate || busyAction !== null}
-                        onClick={() =>
-                          activeMandate &&
-                          dispatchAction("sample_depth", { mandateId: activeMandate.mandateId })
-                        }
-                        className="py-0.5 px-2 rounded-full bg-[#111722] border border-[#243047] text-[#93c5fd] caption-5 font-mono hover:border-[#3b82f6] disabled:opacity-40"
-                      >
-                        + Sample
-                      </button>
+                {bookPanelTab === "book" ? (
+                  <div className="flex flex-col gap-2">
+                    <div className="grid grid-cols-3 caption-5 text-[#64748b] font-mono px-1">
+                      <span>Price</span>
+                      <span className="text-right">Size</span>
+                      <span className="text-right">Notional</span>
                     </div>
-                    {activeMandate ? (
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {activeMandate.depthRing.map((slot, idx) => (
-                          <div
-                            key={idx}
-                            className="p-2 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col"
-                          >
-                            <span className="caption-5 font-mono text-[#64748b]">
-                              {slot.arbBlock > 0 ? `#${slot.arbBlock}` : "Empty"}
-                            </span>
-                            <span className="caption-4 font-mono tabular-nums text-white">
-                              {slot.arbBlock > 0
-                                ? slot.executableDepthSize.toLocaleString(undefined, { maximumFractionDigits: 1 })
-                                : "0"}
-                            </span>
+
+                    {/* Asks */}
+                    <div className="flex flex-col gap-1">
+                      {[...displayedBook.asks].reverse().map((lvl, idx) => {
+                        const ratio = Math.min(1, Math.max(0.05, lvl.size / maxVisibleLevelSize));
+                        return (
+                          <div key={`ask-${idx}`} className="relative overflow-hidden rounded py-1.5 px-2">
+                            <div
+                              style={{ transform: `scaleX(${ratio})` }}
+                              className="absolute inset-0 origin-right bg-[#ef4444]/15 transition-transform duration-300 ease-vernier"
+                              aria-hidden="true"
+                            />
+                            <div className="relative grid grid-cols-3 caption-4 font-mono tabular-nums">
+                              <span className="text-[#ef4444]">
+                                {fmtPx(lvl.price, selectedAsset.priceDecimals)}
+                              </span>
+                              <span className="text-right text-white">
+                                {lvl.size.toLocaleString(undefined, {
+                                  maximumFractionDigits: selectedAsset.sizeDecimals
+                                })}
+                              </span>
+                              <span className="text-right text-[#8e96a4]">
+                                ${Math.round(lvl.notionalUsd).toLocaleString()}
+                              </span>
+                            </div>
                           </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="caption-5 text-[#8e96a4]">
-                        Commit a mandate to start 100 ms ring buffer sampling.
+                        );
+                      })}
+                    </div>
+
+                    {/* Spread / Mid Bar */}
+                    <div className="py-2 px-3 rounded-lg bg-[#111722] border border-[#1e2636] flex items-center justify-between tabular-nums">
+                      <span className="caption-3 font-mono text-white">
+                        ${fmtPx(displayedBook.midPrice, selectedAsset.priceDecimals)}
+                      </span>
+                      <span className="caption-5 font-mono text-[#8e96a4]">
+                        Spread {displayedBook.spreadBps} bps
+                      </span>
+                    </div>
+
+                    {/* Bids */}
+                    <div className="flex flex-col gap-1">
+                      {displayedBook.bids.map((lvl, idx) => {
+                        const ratio = Math.min(1, Math.max(0.05, lvl.size / maxVisibleLevelSize));
+                        return (
+                          <div key={`bid-${idx}`} className="relative overflow-hidden rounded py-1.5 px-2">
+                            <div
+                              style={{ transform: `scaleX(${ratio})` }}
+                              className="absolute inset-0 origin-right bg-[#22c55e]/15 transition-transform duration-300 ease-vernier"
+                              aria-hidden="true"
+                            />
+                            <div className="relative grid grid-cols-3 caption-4 font-mono tabular-nums">
+                              <span className="text-[#22c55e]">
+                                {fmtPx(lvl.price, selectedAsset.priceDecimals)}
+                              </span>
+                              <span className="text-right text-white">
+                                {lvl.size.toLocaleString(undefined, {
+                                  maximumFractionDigits: selectedAsset.sizeDecimals
+                                })}
+                              </span>
+                              <span className="text-right text-[#8e96a4]">
+                                ${Math.round(lvl.notionalUsd).toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-1 max-h-[340px] overflow-y-auto vernier-scroll pr-1">
+                    <div className="grid grid-cols-3 caption-5 text-[#64748b] font-mono px-1 pb-1">
+                      <span>Price</span>
+                      <span className="text-right">Size</span>
+                      <span className="text-right">Time</span>
+                    </div>
+                    {liveMarket.trades.length === 0 ? (
+                      <p className="caption-4 text-[#8e96a4] py-6 text-center">
+                        Awaiting live {selectedAsset.symbol} prints...
                       </p>
+                    ) : (
+                      liveMarket.trades.map((t) => (
+                        <div
+                          key={t.id}
+                          className="grid grid-cols-3 caption-4 font-mono tabular-nums py-1 px-1.5 rounded hover:bg-[#111722]"
+                        >
+                          <span className={t.side === "B" ? "text-[#22c55e]" : "text-[#ef4444]"}>
+                            {fmtPx(t.price, selectedAsset.priceDecimals)}
+                          </span>
+                          <span className="text-right text-white">
+                            {t.size.toLocaleString(undefined, { maximumFractionDigits: selectedAsset.sizeDecimals })}
+                          </span>
+                          <span className="text-right text-[#64748b]">
+                            {new Date(t.timeMs).toLocaleTimeString([], {
+                              hour12: false,
+                              minute: "2-digit",
+                              second: "2-digit"
+                            })}
+                          </span>
+                        </div>
+                      ))
                     )}
                   </div>
+                )}
+              </div>
+
+              {/* 3-block ArbSys anti-spoofing ring pinned cleanly at bottom */}
+              <div className="pt-3 border-t border-[#1e2636] flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="caption-4 font-mono text-white flex items-center gap-1.5">
+                    <Cube size={13} className="text-[#60a5fa]" aria-hidden="true" />
+                    3 block depth ring
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!activeMandate || busyAction !== null}
+                    onClick={() =>
+                      activeMandate &&
+                      dispatchAction("sample_depth", { mandateId: activeMandate.mandateId })
+                    }
+                    className="py-0.5 px-2.5 rounded-full bg-[#111722] border border-[#243047] text-[#93c5fd] caption-5 font-mono hover:border-[#3b82f6] disabled:opacity-40"
+                  >
+                    + Sample
+                  </button>
                 </div>
-
-                {/* CoinGecko EIP-712 Regime Panel */}
-                <div
-                  data-tour="coingecko-regime"
-                  className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="caption-3 text-white flex items-center gap-1.5">
-                      <GlobeHemisphereWest size={15} className="text-[#60a5fa]" aria-hidden="true" />
-                      CoinGecko EIP 712
-                    </span>
-                    <span className="caption-5 font-mono text-[#60a5fa]">
-                      {state.regime.source === "coingecko_live" ? "CG LIVE" : "MIRROR"} ·{" "}
-                      {(state.regime.recommendedSliceFactorBps / 100).toFixed(0)}%
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 tabular-nums">
-                    <div className="p-2 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col">
-                      <span className="caption-5 text-[#8e96a4]">Global VWAP</span>
-                      <span className="caption-3 font-mono text-white">
-                        ${fmtPx(state.regime.globalVwapUsd, selectedAsset.priceDecimals)}
-                      </span>
-                    </div>
-                    <div className="p-2 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col">
-                      <span className="caption-5 text-[#8e96a4]">Dislocation</span>
-                      <span
-                        className={`caption-3 font-mono ${
-                          Math.abs(state.regime.dislocationVsHyperCoreBps) > (Number(maxDislocationBps) || 28)
-                            ? "text-[#ef4444]"
-                            : "text-[#22c55e]"
-                        }`}
-                      >
-                        {state.regime.dislocationVsHyperCoreBps >= 0 ? "+" : ""}
-                        {state.regime.dislocationVsHyperCoreBps} bps
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    {state.regime.venueTickers.slice(0, 3).map((vt) => (
+                {activeMandate ? (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {activeMandate.depthRing.map((slot, idx) => (
                       <div
-                        key={`${vt.venue}-${vt.pair}`}
-                        className="flex items-center justify-between caption-5 font-mono text-[#8e96a4] tabular-nums"
+                        key={idx}
+                        className="p-2 rounded-lg bg-[#080b10] border border-[#1e2636] flex flex-col"
                       >
-                        <span>
-                          {vt.venue} ({vt.pair})
+                        <span className="caption-5 font-mono text-[#64748b]">
+                          {slot.arbBlock > 0 ? `#${slot.arbBlock}` : "Empty"}
                         </span>
-                        <span className="text-white">${fmtPx(vt.lastUsd, selectedAsset.priceDecimals)}</span>
+                        <span className="caption-4 font-mono tabular-nums text-white">
+                          {slot.arbBlock > 0
+                            ? slot.executableDepthSize.toLocaleString(undefined, { maximumFractionDigits: 1 })
+                            : "0"}
+                        </span>
                       </div>
                     ))}
                   </div>
-                </div>
-              </section>
+                ) : (
+                  <p className="caption-5 text-[#8e96a4]">
+                    Commit a mandate to start 100 ms ring buffer sampling.
+                  </p>
+                )}
+              </div>
+            </section>
 
-              {/* 3. STRESS LAB, SLICE EXECUTION & TCA RECEIPT */}
-              <section
-                aria-label="Slice execution controller and TCA receipt"
-                className="panel-obsidian rounded-2xl p-4 flex flex-col gap-4"
-              >
+            {/* RIGHT (350px): SEALED MANDATE EXECUTION TICKET */}
+            <section
+              data-tour="mandate-ticket"
+              aria-label="Create sealed iceberg mandate"
+              className="panel-obsidian rounded-2xl p-4 flex flex-col justify-between gap-4"
+            >
+              <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="title-3 text-white">3. Execution and TCA proof</h2>
-                  {activeMandate && (
-                    <span className="py-0.5 px-2.5 rounded-full bg-[#111722] border border-[#243047] caption-5 font-mono text-[#60a5fa]">
-                      #{activeMandate.mandateId} · {activeMandate.status}
+                  <h1 className="title-3 text-white">Sealed Mandate</h1>
+                  <span className="py-0.5 px-2.5 rounded-full bg-[#111722] border border-[#243047] caption-5 font-mono text-[#60a5fa]">
+                    Sandbox EVM
+                  </span>
+                </div>
+
+                {/* Non-custodial agent badge */}
+                <div className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex items-center justify-between gap-2">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="caption-4 text-white flex items-center gap-1.5">
+                      <LockKey size={13} weight="fill" className="text-[#22c55e]" aria-hidden="true" />
+                      Trade only agent
                     </span>
+                    <span className="caption-5 font-mono text-[#64748b]">
+                      {shortHex(state.tradeAgentAddress, 6, 4)} · No withdraw
+                    </span>
+                  </div>
+                  {state.agentBound ? (
+                    <span className="py-0.5 px-2 rounded-full bg-[#22c55e]/15 border border-[#22c55e]/40 caption-5 font-mono text-[#86efac]">
+                      Bound
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() => dispatchAction("bind_agent")}
+                      className="btn-secondary !py-1 !px-2.5"
+                    >
+                      Bind
+                    </button>
                   )}
                 </div>
 
-                {/* Adversarial Stress Lab */}
-                <div
-                  data-tour="stress-lab"
-                  className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-2"
-                >
-                  <span className="caption-3 text-white flex items-center gap-1.5">
-                    <Flashlight size={14} className="text-[#f59e0b]" aria-hidden="true" />
-                    Stress test condition
-                  </span>
-                  <select
-                    aria-label="Select market stress test condition"
-                    value={scenario}
-                    onChange={(e) => setScenario(e.target.value as AnomalyScenario)}
-                    className="w-full py-2 px-3 rounded-lg bg-[#0c1017] border border-[#243047] focus:border-[#3b82f6] text-white body-5"
+                <form onSubmit={handleCreateMandate} className="flex flex-col gap-3.5">
+                  {/* Direction */}
+                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#080b10] border border-[#1e2636]">
+                    <button
+                      type="button"
+                      onClick={() => setIsBuy(true)}
+                      className={`py-2 px-3 rounded-lg button-sm transition-colors duration-300 ease-vernier ${
+                        isBuy ? "bg-[#22c55e] text-[#05070a]" : "text-[#8e96a4] hover:text-white"
+                      }`}
+                    >
+                      Buy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsBuy(false)}
+                      className={`py-2 px-3 rounded-lg button-sm transition-colors duration-300 ease-vernier ${
+                        !isBuy ? "bg-[#ef4444] text-white" : "text-[#8e96a4] hover:text-white"
+                      }`}
+                    >
+                      Sell
+                    </button>
+                  </div>
+
+                  {/* Sealed parent order size */}
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="total-size-input" className="caption-4 text-[#8e96a4]">
+                        Size ({selectedAsset.symbol})
+                      </label>
+                      <span className="caption-5 text-[#60a5fa] flex items-center gap-1 font-mono">
+                        <EyeSlash size={12} aria-hidden="true" />
+                        Sealed
+                      </span>
+                    </div>
+                    <input
+                      id="total-size-input"
+                      type="number"
+                      step="any"
+                      min="0.001"
+                      required
+                      value={totalSizeInput}
+                      onChange={(e) => setTotalSizeInput(e.target.value)}
+                      className="w-full py-2.5 px-3 rounded-xl bg-[#080b10] border border-[#243047] focus:border-[#3b82f6] text-white font-mono body-2 tabular-nums transition-colors"
+                    />
+                    <div className="flex items-center justify-between px-0.5 caption-5 font-mono text-[#64748b]">
+                      <span>
+                        ≈ $
+                        {Math.round(
+                          (validSize ? parsedSize : selectedAsset.defaultMandateSize) * displayedBook.midPrice
+                        ).toLocaleString()}
+                      </span>
+                      <span>Hash {shortHex(draftCommitment, 6, 4)}</span>
+                    </div>
+                  </div>
+
+                  {/* 4 Microstructure guardrails */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="max-slip-input" className="caption-5 text-[#8e96a4]">
+                        Max slippage (bps)
+                      </label>
+                      <input
+                        id="max-slip-input"
+                        type="number"
+                        min="5"
+                        max="1500"
+                        required
+                        value={maxSlippageBps}
+                        onChange={(e) => setMaxSlippageBps(e.target.value)}
+                        className="w-full py-2 px-2.5 rounded-lg bg-[#080b10] border border-[#1e2636] focus:border-[#3b82f6] text-white font-mono caption-3 tabular-nums"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="depth-share-input" className="caption-5 text-[#8e96a4]">
+                        Depth share (%)
+                      </label>
+                      <input
+                        id="depth-share-input"
+                        type="number"
+                        min="2"
+                        max="100"
+                        required
+                        value={maxDepthSharePct}
+                        onChange={(e) => setMaxDepthSharePct(e.target.value)}
+                        className="w-full py-2 px-2.5 rounded-lg bg-[#080b10] border border-[#1e2636] focus:border-[#3b82f6] text-white font-mono caption-3 tabular-nums"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="cg-disloc-input" className="caption-5 text-[#8e96a4]">
+                        CG cap (bps)
+                      </label>
+                      <input
+                        id="cg-disloc-input"
+                        type="number"
+                        min="5"
+                        max="500"
+                        required
+                        value={maxDislocationBps}
+                        onChange={(e) => setMaxDislocationBps(e.target.value)}
+                        className="w-full py-2 px-2.5 rounded-lg bg-[#080b10] border border-[#1e2636] focus:border-[#3b82f6] text-white font-mono caption-3 tabular-nums"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="spread-cap-input" className="caption-5 text-[#8e96a4]">
+                        Max spread (bps)
+                      </label>
+                      <input
+                        id="spread-cap-input"
+                        type="number"
+                        min="2"
+                        max="300"
+                        required
+                        value={maxSpreadBps}
+                        onChange={(e) => setMaxSpreadBps(e.target.value)}
+                        className="w-full py-2 px-2.5 rounded-lg bg-[#080b10] border border-[#1e2636] focus:border-[#3b82f6] text-white font-mono caption-3 tabular-nums"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Pre-trade estimate */}
+                  {preTradeTca && (
+                    <div className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-1.5 tabular-nums">
+                      <div className="flex items-center justify-between">
+                        <span className="caption-4 text-[#8e96a4]">Est. child slices</span>
+                        <span className="caption-4 font-mono text-[#60a5fa]">
+                          ~{preTradeTca.estimatedChildSlices} slices
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="caption-4 text-[#8e96a4]">Sweep cost</span>
+                        <span className="caption-4 font-mono text-[#ef4444]">
+                          -${Math.round(preTradeTca.naiveSweepSlippageCostUsd).toLocaleString()} ({preTradeTca.naiveSweepImpactBps} bps)
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="caption-4 text-white">Projected savings</span>
+                        <span className="caption-4 font-mono text-[#22c55e]">
+                          +${Math.round(preTradeTca.projectedSavingsUsd).toLocaleString()} ({preTradeTca.projectedSavingsBps} bps)
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={busyAction !== null}
+                    className="btn-primary w-full justify-center !py-3 mt-1"
                   >
-                    {SCENARIO_OPTIONS.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="caption-5 text-[#8e96a4]">
-                    {SCENARIO_OPTIONS.find((s) => s.id === scenario)?.description}
-                  </p>
+                    <ShieldCheck size={17} weight="fill" aria-hidden="true" />
+                    <span>
+                      {busyAction === "create_mandate"
+                        ? "Committing on EVM..."
+                        : "COMMIT SEALED MANDATE"}
+                    </span>
+                  </button>
+                </form>
+              </div>
+            </section>
+          </div>
+
+          {/* BOTTOM FULL-WIDTH INSTITUTIONAL DOCK (Stress Lab + CoinGecko | Execution + TCA + Event Log) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* LEFT DOCK (5 cols): STRESS LAB + COINGECKO REGIME */}
+            <div className="lg:col-span-5 flex flex-col gap-5">
+              {/* Adversarial Stress Lab */}
+              <section
+                data-tour="stress-lab"
+                aria-label="Market stress test condition"
+                className="panel-obsidian rounded-2xl p-5 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="title-3 text-white flex items-center gap-2">
+                    <Flashlight size={16} className="text-[#f59e0b]" aria-hidden="true" />
+                    Adversarial stress lab
+                  </h2>
+                  <span className="caption-5 font-mono text-[#64748b]">6 SCENARIOS</span>
+                </div>
+                <select
+                  aria-label="Select market stress test condition"
+                  value={scenario}
+                  onChange={(e) => setScenario(e.target.value as AnomalyScenario)}
+                  className="w-full py-2.5 px-3 rounded-xl bg-[#080b10] border border-[#243047] focus:border-[#3b82f6] text-white body-5"
+                >
+                  {SCENARIO_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="caption-2 text-[#8e96a4]">
+                  {SCENARIO_OPTIONS.find((s) => s.id === scenario)?.description}
+                </p>
+              </section>
+
+              {/* CoinGecko EIP-712 Cross-Venue Regime */}
+              <section
+                data-tour="coingecko-regime"
+                aria-label="CoinGecko cross venue regime verification"
+                className="panel-obsidian rounded-2xl p-5 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="title-3 text-white flex items-center gap-2">
+                    <GlobeHemisphereWest size={17} className="text-[#60a5fa]" aria-hidden="true" />
+                    CoinGecko EIP 712 regime
+                  </h2>
+                  <span className="py-0.5 px-2.5 rounded-full bg-[#080b10] border border-[#1e2636] caption-5 font-mono text-[#60a5fa]">
+                    {state.regime.source === "coingecko_live" ? "CG LIVE" : "MIRROR"} ·{" "}
+                    {(state.regime.recommendedSliceFactorBps / 100).toFixed(0)}%
+                  </span>
                 </div>
 
-                {/* Execution Controls & Live TCA Card */}
-                <div data-tour="execution-controls" className="flex flex-col gap-3">
-                  {!activeMandate ? (
-                    <div className="p-5 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-2">
-                      <span className="title-4 text-white">No active mandate committed yet</span>
-                      <p className="caption-2 text-[#8e96a4]">
-                        Configure parent size and microstructure limits in Step 1, then commit your sealed hash
-                        to unlock slice execution and TCA proofs.
-                      </p>
+                <div className="grid grid-cols-3 gap-2.5 tabular-nums">
+                  <div className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col">
+                    <span className="caption-5 text-[#8e96a4]">Global VWAP</span>
+                    <span className="caption-3 font-mono text-white">
+                      ${fmtPx(state.regime.globalVwapUsd, selectedAsset.priceDecimals)}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col">
+                    <span className="caption-5 text-[#8e96a4]">Dislocation</span>
+                    <span
+                      className={`caption-3 font-mono ${
+                        Math.abs(state.regime.dislocationVsHyperCoreBps) > (Number(maxDislocationBps) || 28)
+                          ? "text-[#ef4444]"
+                          : "text-[#22c55e]"
+                      }`}
+                    >
+                      {state.regime.dislocationVsHyperCoreBps >= 0 ? "+" : ""}
+                      {state.regime.dislocationVsHyperCoreBps} bps
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col">
+                    <span className="caption-5 text-[#8e96a4]">Vol ({state.regime.volatilityMethod === "coingecko_ohlc_log_returns" ? "OHLC" : "Est"})</span>
+                    <span className="caption-3 font-mono text-white">
+                      {state.regime.realizedVolBps} bps
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5 pt-1">
+                  {state.regime.venueTickers.slice(0, 4).map((vt) => (
+                    <div
+                      key={`${vt.venue}-${vt.pair}`}
+                      className="flex items-center justify-between caption-4 font-mono text-[#8e96a4] tabular-nums"
+                    >
+                      <span>
+                        {vt.venue} ({vt.pair})
+                      </span>
+                      <span className="text-white">${fmtPx(vt.lastUsd, selectedAsset.priceDecimals)}</span>
                     </div>
-                  ) : (
-                    <>
-                      <div className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-3">
-                        <div className="flex items-center justify-between tabular-nums">
-                          <span className="caption-4 text-[#8e96a4]">
-                            {activeMandate.isBuy ? "Buy" : "Sell"} {activeMandate.assetSymbol} filled
-                          </span>
+                  ))}
+                </div>
+              </section>
+            </div>
+
+            {/* RIGHT DOCK (7 cols): EXECUTION CONTROLS, TCA PROOF & VERIFIED EVM LOG */}
+            <section
+              aria-label="Slice execution controller, TCA receipt, and EVM event log"
+              className="lg:col-span-7 panel-obsidian rounded-2xl p-5 flex flex-col gap-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="title-3 text-white">Active mandate, TCA proof, and EVM ledger</h2>
+                {activeMandate && (
+                  <span className="py-0.5 px-2.5 rounded-full bg-[#111722] border border-[#243047] caption-5 font-mono text-[#60a5fa]">
+                    #{activeMandate.mandateId} · {activeMandate.status}
+                  </span>
+                )}
+              </div>
+
+              <div data-tour="execution-controls" className="flex flex-col gap-3">
+                {!activeMandate ? (
+                  <div className="p-5 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-1.5">
+                    <span className="title-4 text-white">No active mandate committed yet</span>
+                    <p className="caption-2 text-[#8e96a4]">
+                      Configure parent size and microstructure limits in the right-hand ticket, then commit
+                      your sealed hash to run depth-calibrated child slices and mint an on-chain TCA receipt.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="p-4 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-3">
+                      <div className="flex items-center justify-between tabular-nums">
+                        <span className="caption-4 text-[#8e96a4]">
+                          {activeMandate.isBuy ? "Buy" : "Sell"} {activeMandate.assetSymbol} filled
+                        </span>
+                        <span className="caption-3 font-mono text-white">
+                          {activeMandate.executedSize.toLocaleString(undefined, { maximumFractionDigits: 3 })} /{" "}
+                          {committedTargetSize.toLocaleString(undefined, { maximumFractionDigits: 3 })}{" "}
+                          {activeMandate.assetSymbol}
+                        </span>
+                      </div>
+
+                      <div className="h-2 w-full rounded-full bg-[#111722] overflow-hidden">
+                        <div
+                          style={{
+                            transform: `scaleX(${Math.min(
+                              1,
+                              activeMandate.executedSize / Math.max(0.0001, committedTargetSize)
+                            )})`
+                          }}
+                          className="h-full w-full origin-left bg-[#3b82f6] transition-transform duration-500 ease-vernier"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 tabular-nums">
+                        <div className="p-2.5 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col">
+                          <span className="caption-5 text-[#8e96a4]">Arrival mid</span>
                           <span className="caption-3 font-mono text-white">
-                            {activeMandate.executedSize.toLocaleString(undefined, { maximumFractionDigits: 3 })} /{" "}
-                            {committedTargetSize.toLocaleString(undefined, { maximumFractionDigits: 3 })}
+                            ${fmtPx(activeMandate.arrivalMidUsd, selectedAsset.priceDecimals)}
                           </span>
                         </div>
-
-                        <div className="h-2 w-full rounded-full bg-[#111722] overflow-hidden">
-                          <div
-                            style={{
-                              transform: `scaleX(${Math.min(
-                                1,
-                                activeMandate.executedSize / Math.max(0.0001, committedTargetSize)
-                              )})`
-                            }}
-                            className="h-full w-full origin-left bg-[#3b82f6] transition-transform duration-500 ease-vernier"
-                          />
+                        <div className="p-2.5 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col">
+                          <span className="caption-5 text-[#8e96a4]">Achieved VWAP</span>
+                          <span className="caption-3 font-mono text-white">
+                            {activeMandate.tca.achievedVwapUsd > 0
+                              ? `$${fmtPx(activeMandate.tca.achievedVwapUsd, selectedAsset.priceDecimals)}`
+                              : "Pending"}
+                          </span>
                         </div>
-
-                        <div className="grid grid-cols-2 gap-2 tabular-nums">
-                          <div className="p-2 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col">
-                            <span className="caption-5 text-[#8e96a4]">Arrival mid</span>
-                            <span className="caption-3 font-mono text-white">
-                              ${fmtPx(activeMandate.arrivalMidUsd, selectedAsset.priceDecimals)}
-                            </span>
-                          </div>
-                          <div className="p-2 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col">
-                            <span className="caption-5 text-[#8e96a4]">Achieved VWAP</span>
-                            <span className="caption-3 font-mono text-white">
-                              {activeMandate.tca.achievedVwapUsd > 0
-                                ? `$${fmtPx(activeMandate.tca.achievedVwapUsd, selectedAsset.priceDecimals)}`
-                                : "Pending"}
-                            </span>
-                          </div>
-                          <div className="p-2 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col">
-                            <span className="caption-5 text-[#8e96a4]">Sweep benchmark</span>
-                            <span className="caption-3 font-mono text-[#ef4444]">
-                              {activeMandate.tca.naiveSweepVwapUsd > 0
-                                ? `$${fmtPx(activeMandate.tca.naiveSweepVwapUsd, selectedAsset.priceDecimals)}`
-                                : "Pending"}
-                            </span>
-                          </div>
-                          <div className="p-2 rounded-lg bg-[#111b2e] border border-[#2563eb]/40 flex flex-col">
-                            <span className="caption-5 text-[#93c5fd]">Slippage saved</span>
-                            <span className="caption-3 font-mono text-[#22c55e]">
-                              {activeMandate.tca.slicesFilled > 0
-                                ? `+${activeMandate.tca.slippageSavedVsSweepBps} bps ($${Math.round(
-                                    activeMandate.tca.slippageSavedUsd
-                                  ).toLocaleString()})`
-                                : "0 bps"}
-                            </span>
-                          </div>
+                        <div className="p-2.5 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col">
+                          <span className="caption-5 text-[#8e96a4]">Sweep benchmark</span>
+                          <span className="caption-3 font-mono text-[#ef4444]">
+                            {activeMandate.tca.naiveSweepVwapUsd > 0
+                              ? `$${fmtPx(activeMandate.tca.naiveSweepVwapUsd, selectedAsset.priceDecimals)}`
+                              : "Pending"}
+                          </span>
                         </div>
-
-                        <div className="flex items-center justify-between caption-5 font-mono text-[#8e96a4]">
-                          <span>Filled slices: {activeMandate.slicesFilled}</span>
-                          <span>Paused toxic: {activeMandate.slicesPaused}</span>
+                        <div className="p-2.5 rounded-lg bg-[#111b2e] border border-[#2563eb]/40 flex flex-col">
+                          <span className="caption-5 text-[#93c5fd]">Slippage saved</span>
+                          <span className="caption-3 font-mono text-[#22c55e]">
+                            {activeMandate.tca.slicesFilled > 0
+                              ? `+${activeMandate.tca.slippageSavedVsSweepBps} bps ($${Math.round(
+                                  activeMandate.tca.slippageSavedUsd
+                                ).toLocaleString()})`
+                              : "0 bps"}
+                          </span>
                         </div>
                       </div>
 
+                      <div className="flex flex-wrap items-center justify-between gap-2 caption-5 font-mono text-[#8e96a4]">
+                        <span>Filled slices: {activeMandate.slicesFilled} · Paused toxic: {activeMandate.slicesPaused}</span>
+                        <span>Commitment: {shortHex(activeMandate.sizeCommitment, 10, 6)}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
                       {activeMandate.status === "ACTIVE" && remainingCommittedSize > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <>
                           <button
                             type="button"
                             disabled={busyAction !== null}
                             onClick={handleExecuteNextSlice}
-                            className="btn-primary justify-center !py-2.5"
+                            className="btn-primary !py-2.5 !px-5"
                           >
                             <Play size={15} weight="fill" aria-hidden="true" />
                             <span>{busyAction === "execute_slice" ? "Executing..." : "Next slice"}</span>
@@ -1382,31 +1436,26 @@ export function ExecutionDesk() {
                             type="button"
                             disabled={busyAction !== null || scenario !== "normal"}
                             onClick={handleAutoCompleteSlices}
-                            className="btn-secondary justify-center !py-2.5"
+                            className="btn-secondary !py-2.5 !px-4"
                           >
                             <Lightning size={15} weight="fill" aria-hidden="true" />
                             <span>{busyAction === "auto_execute" ? "Running..." : "Auto finish"}</span>
                           </button>
-                        </div>
+                        </>
                       )}
 
                       {activeMandate.status === "IN_FLIGHT" && (
-                        <div className="p-3 rounded-xl bg-[#272011] border border-[#f59e0b]/40 flex flex-col gap-2">
-                          <span className="caption-3 text-[#fcd34d]">
-                            Locked IN_FLIGHT awaiting keeper callback
-                          </span>
-                          <button
-                            type="button"
-                            disabled={busyAction !== null}
-                            onClick={() =>
-                              dispatchAction("self_heal_timeout", { mandateId: activeMandate.mandateId })
-                            }
-                            className="btn-primary w-full justify-center"
-                          >
-                            <FirstAidKit size={16} weight="fill" aria-hidden="true" />
-                            <span>Self heal via EL1Read delta</span>
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          disabled={busyAction !== null}
+                          onClick={() =>
+                            dispatchAction("self_heal_timeout", { mandateId: activeMandate.mandateId })
+                          }
+                          className="btn-primary !py-2.5 !px-5"
+                        >
+                          <FirstAidKit size={16} weight="fill" aria-hidden="true" />
+                          <span>Self heal via EL1Read delta</span>
+                        </button>
                       )}
 
                       {activeMandate.status === "ACTIVE" &&
@@ -1416,25 +1465,12 @@ export function ExecutionDesk() {
                             type="button"
                             disabled={busyAction !== null}
                             onClick={handleRevealMandate}
-                            className="btn-primary w-full justify-center !py-2.5"
+                            className="btn-primary !py-2.5 !px-5"
                           >
                             <Eye size={16} weight="fill" aria-hidden="true" />
                             <span>Reveal and mint TCA receipt</span>
                           </button>
                         )}
-
-                      {activeMandate.status === "COMPLETED" && (
-                        <div className="p-3 rounded-xl bg-[#0d2218] border border-[#22c55e]/40 flex flex-col gap-1">
-                          <span className="caption-3 text-[#86efac] flex items-center gap-1.5">
-                            <CheckCircle size={15} weight="fill" aria-hidden="true" />
-                            Commitment verified and TCA sealed on chain
-                          </span>
-                          <span className="caption-5 font-mono text-[#cbd5e1]">
-                            Revealed {activeMandate.revealedTotalSize.toLocaleString()} {activeMandate.assetSymbol} ·
-                            Saved {activeMandate.tca.slippageSavedVsSweepBps} bps vs sweep
-                          </span>
-                        </div>
-                      )}
 
                       {activeMandate.status === "ACTIVE" && (
                         <button
@@ -1443,65 +1479,78 @@ export function ExecutionDesk() {
                           onClick={() =>
                             dispatchAction("cancel_mandate", { mandateId: activeMandate.mandateId })
                           }
-                          className="btn-secondary w-full justify-center !py-2"
+                          className="btn-secondary !py-2.5 !px-4"
                         >
                           <Prohibit size={15} aria-hidden="true" />
                           <span>Cancel mandate</span>
                         </button>
                       )}
-                    </>
-                  )}
-                </div>
-
-                {/* Verified EVM Event Log */}
-                <div className="p-3 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span className="caption-3 text-white">Verified EVM event log</span>
-                    <span className="caption-5 font-mono text-[#64748b]">{state.txLedger.length} txs</span>
-                  </div>
-
-                  {state.txLedger.length === 0 ? (
-                    <p className="caption-5 text-[#8e96a4]">No transactions emitted yet.</p>
-                  ) : (
-                    <div className="flex flex-col gap-1.5 max-h-52 overflow-y-auto vernier-scroll pr-1">
-                      {state.txLedger.map((tx) => (
-                        <div
-                          key={tx.txHash}
-                          className="p-2 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col gap-0.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={`caption-4 font-mono flex items-center gap-1 ${
-                                tx.status === "paused"
-                                  ? "text-[#f59e0b]"
-                                  : tx.status === "healed"
-                                    ? "text-[#60a5fa]"
-                                    : "text-[#22c55e]"
-                              }`}
-                            >
-                              {tx.status === "paused" ? (
-                                <PauseCircle size={13} weight="fill" aria-hidden="true" />
-                              ) : (
-                                <CheckCircle size={13} weight="fill" aria-hidden="true" />
-                              )}
-                              {tx.eventName}
-                            </span>
-                            <span className="caption-5 font-mono text-[#64748b]">
-                              {tx.gasUsed.toLocaleString()} gas
-                            </span>
-                          </div>
-                          <p className="caption-5 text-[#cbd5e1]">{tx.summary}</p>
-                          <div className="flex items-center justify-between caption-5 font-mono text-[#64748b]">
-                            <span>tx {shortHex(tx.txHash, 7, 5)}</span>
-                            <span>Arb #{tx.arbBlockNumber}</span>
-                          </div>
-                        </div>
-                      ))}
                     </div>
-                  )}
+
+                    {activeMandate.status === "COMPLETED" && (
+                      <div className="p-3.5 rounded-xl bg-[#0d2218] border border-[#22c55e]/40 flex flex-wrap items-center justify-between gap-2">
+                        <span className="caption-3 text-[#86efac] flex items-center gap-1.5">
+                          <CheckCircle size={15} weight="fill" aria-hidden="true" />
+                          Commitment verified and TCA proof sealed in sandbox EVM
+                        </span>
+                        <span className="caption-4 font-mono text-[#cbd5e1]">
+                          Revealed {activeMandate.revealedTotalSize.toLocaleString()} {activeMandate.assetSymbol} ·
+                          Saved {activeMandate.tca.slippageSavedVsSweepBps} bps vs sweep
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Verified EVM Event Log */}
+              <div className="p-3.5 rounded-xl bg-[#080b10] border border-[#1e2636] flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="caption-3 text-white">Sandbox EVM event log</span>
+                  <span className="caption-5 font-mono text-[#64748b]">{state.txLedger.length} txs</span>
                 </div>
-              </section>
-            </div>
+
+                {state.txLedger.length === 0 ? (
+                  <p className="caption-4 text-[#8e96a4]">No transactions emitted yet.</p>
+                ) : (
+                  <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto vernier-scroll pr-1">
+                    {state.txLedger.map((tx) => (
+                      <div
+                        key={tx.txHash}
+                        className="p-2.5 rounded-lg bg-[#0c1017] border border-[#1e2636] flex flex-col gap-0.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`caption-4 font-mono flex items-center gap-1 ${
+                              tx.status === "paused"
+                                ? "text-[#f59e0b]"
+                                : tx.status === "healed"
+                                  ? "text-[#60a5fa]"
+                                  : "text-[#22c55e]"
+                            }`}
+                          >
+                            {tx.status === "paused" ? (
+                              <PauseCircle size={13} weight="fill" aria-hidden="true" />
+                            ) : (
+                              <CheckCircle size={13} weight="fill" aria-hidden="true" />
+                            )}
+                            {tx.eventName}
+                          </span>
+                          <span className="caption-5 font-mono text-[#64748b]">
+                            {tx.gasUsed.toLocaleString()} gas
+                          </span>
+                        </div>
+                        <p className="caption-5 text-[#cbd5e1]">{tx.summary}</p>
+                        <div className="flex items-center justify-between caption-5 font-mono text-[#64748b]">
+                          <span>tx {shortHex(tx.txHash, 7, 5)}</span>
+                          <span>Arb #{tx.arbBlockNumber}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
           </div>
         </div>
       )}

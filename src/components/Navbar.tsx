@@ -35,48 +35,52 @@ export function Navbar() {
 
   return (
     <>
-      <header className="fixed top-4 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+      <header className="sticky top-0 inset-x-0 z-40 w-full bg-[#05070a]/92 backdrop-blur-xl border-b border-[#1e2636]">
         <nav
           aria-label="Primary navigation"
-          className="pointer-events-auto flex items-center justify-between gap-5 py-2 px-3 rounded-full bg-[#0c1017]/85 backdrop-blur-xl border border-[#1e2636] shadow-[0_12px_36px_-12px_rgba(0,0,0,0.85)]"
+          className="w-full h-16 px-5 sm:px-6 lg:px-10 flex items-center justify-between gap-6"
         >
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 pl-1 pr-2 rounded-full transition-opacity duration-300 ease-vernier hover:opacity-85"
-          >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2563eb] text-white caption-3 font-mono font-bold shadow-[0_0_16px_-2px_rgba(37,99,235,0.75)]">
-              V
-            </span>
-            <div className="flex flex-col leading-none">
-              <span className="caption-3 font-semibold tracking-[0.14em] text-white">VERNIER</span>
-              <span className="hidden sm:block text-[10px] font-mono tracking-[0.12em] text-[#64748b] mt-0.5">
-                ELYSIUM L2
+          {/* Left: Brand + Inline Nav Links */}
+          <div className="flex items-center gap-6 lg:gap-8">
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 transition-opacity duration-300 ease-vernier hover:opacity-85 shrink-0"
+            >
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2563eb] text-white caption-3 font-mono font-bold shadow-[0_0_16px_-2px_rgba(37,99,235,0.75)]">
+                V
               </span>
-            </div>
-          </Link>
+              <div className="flex flex-col leading-none">
+                <span className="caption-3 font-semibold tracking-[0.14em] text-white">VERNIER</span>
+                <span className="hidden sm:block text-[10px] font-mono tracking-[0.12em] text-[#64748b] mt-0.5">
+                  ELYSIUM L2
+                </span>
+              </div>
+            </Link>
 
-          <div className="hidden md:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => {
-              const isActive =
-                item.href === "/desk" ? pathname === "/desk" : item.href === "/" ? pathname === "/" : false;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`py-1.5 px-3 rounded-full caption-4 font-mono tracking-[0.1em] transition-colors duration-300 ease-vernier ${
-                    isActive
-                      ? "bg-[#151e2e] text-white border border-[#2b364d]"
-                      : "text-[#8e96a4] hover:text-white hover:bg-[#111722]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+            <div className="hidden md:flex items-center gap-1">
+              {NAV_ITEMS.map((item) => {
+                const isActive =
+                  item.href === "/desk" ? pathname === "/desk" : item.href === "/" ? pathname === "/" : false;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`py-1.5 px-3 rounded-lg caption-4 font-mono tracking-[0.1em] transition-colors duration-300 ease-vernier ${
+                      isActive
+                        ? "bg-[#111b2e] text-[#60a5fa] border border-[#2563eb]/40"
+                        : "text-[#8e96a4] hover:text-white hover:bg-[#111722]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-2">
+          {/* Right: Status / CTA */}
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
             {pathname === "/desk" ? (
               <span className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full bg-[#0f1d38] border border-[#2563eb]/50 caption-4 font-mono tracking-wider text-[#93c5fd]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
@@ -102,7 +106,7 @@ export function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation-panel"
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="md:hidden relative flex h-8 w-8 items-center justify-center rounded-full bg-[#111722] border border-[#243047] text-white transition-transform duration-300 ease-vernier active:scale-95"
+            className="md:hidden relative flex h-9 w-9 items-center justify-center rounded-lg bg-[#111722] border border-[#243047] text-white transition-transform duration-300 ease-vernier active:scale-95"
           >
             <span
               className={`absolute h-0.5 w-4 bg-white transition-transform duration-500 ease-vernier ${

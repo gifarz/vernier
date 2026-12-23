@@ -23,6 +23,7 @@ interface LiveChartsProps {
   interval: ChartInterval;
   onIntervalChange: (next: ChartInterval) => void;
   candles: OhlcCandle[];
+  candlesKey?: string;
   candlesLoading: boolean;
   midPrice: number;
   bids: BookLevel[];
@@ -56,6 +57,7 @@ export function LiveCharts({
   interval,
   onIntervalChange,
   candles,
+  candlesKey,
   candlesLoading,
   midPrice,
   bids,
@@ -81,6 +83,7 @@ export function LiveCharts({
   const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const volSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
   const priceLinesRef = useRef<IPriceLine[]>([]);
+  const lastCandleKeyRef = useRef<string>("");
   const lastCandleCountRef = useRef<number>(0);
   const lastIntervalRef = useRef<ChartInterval>(interval);
   const lastSymbolRef = useRef<string>(symbol);
@@ -92,7 +95,7 @@ export function LiveCharts({
     const el = containerRef.current;
     const chart = createChart(el, {
       width: el.clientWidth || 640,
-      height: 300,
+      height: 410,
       layout: {
         background: { type: ColorType.Solid, color: "#080b10" },
         textColor: "#8e96a4",
@@ -167,6 +170,7 @@ export function LiveCharts({
     volSeriesRef.current = volSeries;
     priceLinesRef.current = [];
     lastCandleCountRef.current = 0;
+    lastCandleKeyRef.current = "";
 
     const resizeObs = new ResizeObserver((entries) => {
       for (const entry of entries) {
@@ -188,12 +192,22 @@ export function LiveCharts({
     };
   }, [tab, symbol, interval, priceDecimals]);
 
-  // Push historical & live-ticked candles smoothly into chart
+  // Push historical & live-ticked candles smoothly into chart (guaranteed reset on coin/interval switch!)
   useEffect(() => {
-    if (tab !== "price" || !candleSeriesRef.current || !volSeriesRef.current || candles.length === 0) return;
+    if (tab !== "price" || !candleSeriesRef.current || !volSeriesRef.current) return;
 
+    if (candles.length === 0) {
+      candleSeriesRef.current.setData([]);
+      volSeriesRef.current.setData([]);
+      lastCandleCountRef.current = 0;
+      lastCandleKeyRef.current = "";
+      return;
+    }
+
+    const incomingKey = candlesKey ?? `${symbol}:${interval}:${candles[0].time}`;
     const shouldFullReset =
       lastCandleCountRef.current === 0 ||
+      lastCandleKeyRef.current !== incomingKey ||
       lastIntervalRef.current !== interval ||
       lastSymbolRef.current !== symbol ||
       Math.abs(candles.length - lastCandleCountRef.current) > 2;
@@ -218,6 +232,7 @@ export function LiveCharts({
       chartRef.current?.timeScale().fitContent();
       lastIntervalRef.current = interval;
       lastSymbolRef.current = symbol;
+      lastCandleKeyRef.current = incomingKey;
     } else {
       const last = candles[candles.length - 1];
       candleSeriesRef.current.update({
@@ -234,7 +249,7 @@ export function LiveCharts({
       });
     }
     lastCandleCountRef.current = candles.length;
-  }, [tab, candles, interval, symbol]);
+  }, [tab, candles, candlesKey, interval, symbol]);
 
   // Overlay Vernier execution reference price lines (CoinGecko VWAP, Arrival Mid, Achieved VWAP, Slippage Guard)
   useEffect(() => {
@@ -549,7 +564,7 @@ export function LiveCharts({
         >
           {tab === "price" && (
             <div className="relative">
-              <div ref={containerRef} className="w-full h-[300px]" />
+              <div ref={containerRef} className="w-full h-[410px]" />
               {candlesLoading && candles.length === 0 && (
                 <div className="absolute inset-0 flex items-center justify-center bg-[#080b10]/85">
                   <span className="caption-3 font-mono text-[#8e96a4]">

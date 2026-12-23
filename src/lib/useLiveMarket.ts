@@ -79,7 +79,11 @@ export function useLiveMarket(assetId: number, interval: ChartInterval = "5m") {
 
   const [wsStatus, setWsStatus] = useState<"connecting" | "live" | "polling">("connecting");
   const [contexts, setContexts] = useState<Record<string, LiveAssetContext>>(buildInitialContexts);
-  const [candles, setCandles] = useState<OhlcCandle[]>([]);
+  const [candlesState, setCandlesState] = useState<{
+    coin: string;
+    interval: ChartInterval;
+    items: OhlcCandle[];
+  }>({ coin, interval, items: [] });
   const [candlesLoading, setCandlesLoading] = useState(true);
   const [liveBook, setLiveBook] = useState<LiveWsBook | null>(null);
   const [trades, setTrades] = useState<LiveTradePrint[]>([]);
@@ -155,21 +159,25 @@ export function useLiveMarket(assetId: number, interval: ChartInterval = "5m") {
   // 2. Fetch historical OHLCV candles whenever coin or timeframe changes
   useEffect(() => {
     let active = true;
+    const requestedCoin = coin;
+    const requestedInterval = interval;
     setCandlesLoading(true);
+    // Immediately clear stale candles from previous coin/timeframe so charts never mix assets
+    setCandlesState({ coin: requestedCoin, interval: requestedInterval, items: [] });
 
     const loadCandles = async () => {
       try {
         const now = Date.now();
         const count = 96;
-        const startTime = now - INTERVAL_MS[interval] * count;
+        const startTime = now - INTERVAL_MS[requestedInterval] * count;
         const res = await fetch("https://api.hyperliquid.xyz/info", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             type: "candleSnapshot",
             req: {
-              coin,
-              interval,
+              coin: requestedCoin,
+              interval: requestedInterval,
               startTime,
               endTime: now
             }
@@ -180,21 +188,27 @@ export function useLiveMarket(assetId: number, interval: ChartInterval = "5m") {
         const raw: any[] = await res.json();
         if (!active || !Array.isArray(raw) || raw.length === 0) return;
 
-        const parsed: OhlcCandle[] = raw
-          .map((c) => ({
-            time: Math.floor(Number(c.t) / 1000),
-            open: Number(c.o),
-            high: Number(c.h),
-            low: Number(c.l),
-            close: Number(c.c),
-            volume: Number(c.v)
-          }))
-          .filter((c) => c.time > 0 && c.close > 0)
-          .sort((a, b) => a.time - b.time);
+        // Deduplicate & sort strictly ascending by unix timestamp (lightweight-charts requirement)
+        const byTime = new Map<number, OhlcCandle>();
+        for (const c of raw) {
+          const time = Math.floor(Number(c.t) / 1000);
+          const close = Number(c.c);
+          if (time > 0 && close > 0) {
+            byTime.set(time, {
+              time,
+              open: Number(c.o),
+              high: Number(c.h),
+              low: Number(c.l),
+              close,
+              volume: Number(c.v)
+            });
+          }
+        }
+        const parsed = Array.from(byTime.values()).sort((a, b) => a.time - b.time);
 
-        setCandles(parsed);
+        setCandlesState({ coin: requestedCoin, interval: requestedInterval, items: parsed });
       } catch {
-        // Keep previous candles on transient failure
+        // Leave empty state for retry rather than showing wrong coin's candles
       } finally {
         if (active) setCandlesLoading(false);
       }
@@ -240,18 +254,30 @@ export function useLiveMarket(assetId: number, interval: ChartInterval = "5m") {
 
       if (symbol === coinRef.current) {
         setLastTickMs(nowMs);
-        setCandles((prevCandles) => {
-          if (prevCandles.length === 0) return prevCandles;
-          const bucketSec = Math.floor(nowMs / INTERVAL_MS[intervalRef.current]) * (INTERVAL_MS[intervalRef.current] / 1000);
+        setCandlesState((prevState) => {
+          if (prevState.coin !== symbol || prevState.items.length === 0) return prevState;
+          const prevCandles = prevState.items;
+          const bucketSec =
+            Math.floor(nowMs / INTERVAL_MS[intervalRef.current]) * (INTERVAL_MS[intervalRef.current] / 1000);
           const last = prevCandles[prevCandles.length - 1];
           if (bucketSec > last.time) {
-            return [
-              ...prevCandles,
-              { time: bucketSec, open: last.close, high: Math.max(last.close, price), low: Math.min(last.close, price), close: price, volume: 0 }
-            ];
+            return {
+              ...prevState,
+              items: [
+                ...prevCandles,
+                {
+                  time: bucketSec,
+                  open: last.close,
+                  high: Math.max(last.close, price),
+                  low: Math.min(last.close, price),
+                  close: price,
+                  volume: 0
+                }
+              ]
+            };
           }
           if (price === last.close && price <= last.high && price >= last.low) {
-            return prevCandles;
+            return prevState;
           }
           const updated = {
             ...last,
@@ -259,7 +285,10 @@ export function useLiveMarket(assetId: number, interval: ChartInterval = "5m") {
             low: Math.min(last.low, price),
             close: price
           };
-          return [...prevCandles.slice(0, -1), updated];
+          return {
+            ...prevState,
+            items: [...prevCandles.slice(0, -1), updated]
+          };
         });
       }
     };
@@ -383,11 +412,15 @@ export function useLiveMarket(assetId: number, interval: ChartInterval = "5m") {
     };
   }, [coin]);
 
+  const candles =
+    candlesState.coin === coin && candlesState.interval === interval ? candlesState.items : [];
+
   return {
     wsStatus,
     contexts,
     activeContext: contexts[coin] ?? buildInitialContexts()[coin],
     candles,
+    candlesKey: `${coin}:${interval}:${candles.length > 0 ? candles[0].time : "empty"}`,
     candlesLoading,
     liveBook,
     trades,
