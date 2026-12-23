@@ -1,9 +1,17 @@
 <svg width="1200" height="380" viewBox="0 0 1200 380" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1200" height="380" rx="24" fill="#000000"/>
-  <rect x="1" y="1" width="1198" height="378" rx="23" stroke="#313131" stroke-width="2"/>
+  <defs>
+    <radialGradient id="cobaltGlow" cx="72%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#0F295C" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#05070A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="380" rx="24" fill="#05070A"/>
+  <rect width="1200" height="380" rx="24" fill="url(#cobaltGlow)"/>
+  <rect x="1" y="1" width="1198" height="378" rx="23" stroke="#1E2636" stroke-width="2"/>
 
-  <!-- Subtle caliper vernier tick scale across top and bottom -->
-  <g stroke="#272727" stroke-width="1.5">
+  <!-- Engraved caliper scale across top -->
+  <g stroke="#243047" stroke-width="1.5">
     <line x1="64" y1="36" x2="1136" y2="36"/>
     <line x1="64" y1="24" x2="64" y2="36"/>
     <line x1="164" y1="28" x2="164" y2="36"/>
@@ -19,62 +27,43 @@
     <line x1="1136" y1="24" x2="1136" y2="36"/>
   </g>
 
-  <!-- Left brand & headline -->
-  <rect x="64" y="68" width="44" height="44" rx="10" fill="#FFFFFF"/>
-  <path d="M77 79L86 99L95 79" stroke="#000000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Brand & badges -->
+  <circle cx="86" cy="92" r="22" fill="#2563EB"/>
+  <path d="M77 83L86 102L95 83" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <rect x="122" y="75" width="138" height="30" rx="8" fill="#181818" stroke="#313131"/>
-  <text x="191" y="95" text-anchor="middle" fill="#9B9B9B" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">ELYSIUM L2 · 99901</text>
+  <rect x="122" y="77" width="142" height="30" rx="15" fill="#0C1017" stroke="#1E2636"/>
+  <text x="193" y="97" text-anchor="middle" fill="#8E96A4" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="600">ELYSIUM L2 · 99901</text>
 
-  <rect x="270" y="75" width="194" height="30" rx="8" fill="#181818" stroke="#313131"/>
-  <text x="367" y="95" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">EL1READ + COREWRITER</text>
+  <rect x="276" y="77" width="198" height="30" rx="15" fill="#0C1017" stroke="#2563EB"/>
+  <text x="375" y="97" text-anchor="middle" fill="#60A5FA" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12" font-weight="600">EL1READ + COREWRITER</text>
 
-  <text x="64" y="176" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="52" font-weight="600" letter-spacing="-1">Vernier Protocol</text>
-  <text x="64" y="222" fill="#9B9B9B" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="22" font-weight="400">Sealed iceberg &amp; sub-second depth-calibrated execution for HyperCore.</text>
+  <text x="64" y="178" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="54" font-weight="600" letter-spacing="-1">Vernier Protocol</text>
+  <text x="64" y="222" fill="#8E96A4" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="400">Live HyperCore charts, sealed iceberg mandates &amp; depth-calibrated execution.</text>
 
-  <!-- Bottom metric pills -->
-  <rect x="64" y="268" width="210" height="64" rx="12" fill="#181818" stroke="#313131"/>
-  <text x="84" y="293" fill="#9B9B9B" font-family="system-ui, sans-serif" font-size="12" font-weight="500">ANTI-SPOOF CADENCE</text>
-  <text x="84" y="317" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="18" font-weight="600">3-Block · 100 ms</text>
+  <!-- Bottom pills -->
+  <rect x="64" y="268" width="210" height="64" rx="14" fill="#0C1017" stroke="#1E2636"/>
+  <text x="84" y="293" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="600">LIVE WEBSOCKET</text>
+  <text x="84" y="317" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="18" font-weight="600">Candles + L2</text>
 
-  <rect x="288" y="268" width="224" height="64" rx="12" fill="#181818" stroke="#313131"/>
-  <text x="308" y="293" fill="#9B9B9B" font-family="system-ui, sans-serif" font-size="12" font-weight="500">CUSTODY MODEL</text>
-  <text x="308" y="317" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="18" font-weight="600">HyperCore Agent</text>
+  <rect x="288" y="268" width="224" height="64" rx="14" fill="#0C1017" stroke="#1E2636"/>
+  <text x="308" y="293" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="600">ANTI-SPOOF RING</text>
+  <text x="308" y="317" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="18" font-weight="600">3-Block · 100 ms</text>
 
-  <rect x="526" y="268" width="236" height="64" rx="12" fill="#181818" stroke="#313131"/>
-  <text x="546" y="293" fill="#9B9B9B" font-family="system-ui, sans-serif" font-size="12" font-weight="500">CROSS-VENUE GUARD</text>
+  <rect x="526" y="268" width="236" height="64" rx="14" fill="#0C1017" stroke="#1E2636"/>
+  <text x="546" y="293" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="600">CROSS-VENUE GUARD</text>
   <text x="546" y="317" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="18" font-weight="600">CoinGecko EIP-712</text>
 
-  <!-- Right Live Orderbook & TCA Card Mock -->
-  <rect x="804" y="68" width="332" height="264" rx="16" fill="#181818" stroke="#313131"/>
-  <text x="828" y="100" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="13" font-weight="600">HYPE-PERP · SEALED MANDATE #1</text>
-  <rect x="1058" y="83" width="56" height="22" rx="6" fill="#272727"/>
-  <text x="1086" y="98" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="11" font-weight="600">ACTIVE</text>
-
-  <!-- Ask depth bars -->
-  <rect x="828" y="118" width="284" height="22" rx="4" fill="#1F1F1F"/>
-  <rect x="960" y="118" width="152" height="22" rx="4" fill="#272727"/>
-  <text x="838" y="133" fill="#9B9B9B" font-family="ui-monospace, monospace" font-size="12">28.665</text>
-  <text x="1102" y="133" text-anchor="end" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="12">1,840 HYPE</text>
-
-  <rect x="828" y="144" width="284" height="22" rx="4" fill="#1F1F1F"/>
-  <rect x="1004" y="144" width="108" height="22" rx="4" fill="#272727"/>
-  <text x="838" y="159" fill="#9B9B9B" font-family="ui-monospace, monospace" font-size="12">28.650</text>
-  <text x="1102" y="159" text-anchor="end" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="12">1,120 HYPE</text>
-
-  <!-- Mid bar -->
-  <rect x="828" y="172" width="284" height="26" rx="6" fill="#272727"/>
-  <text x="838" y="189" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="12" font-weight="600">EL1Read Mid $28.640</text>
-  <text x="1102" y="189" text-anchor="end" fill="#9B9B9B" font-family="ui-monospace, monospace" font-size="11">CG +2 bps</text>
-
-  <!-- Bid depth bar -->
-  <rect x="828" y="204" width="284" height="22" rx="4" fill="#1F1F1F"/>
-  <rect x="980" y="204" width="132" height="22" rx="4" fill="#313131"/>
-  <text x="838" y="219" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="12">28.630</text>
-  <text x="1102" y="219" text-anchor="end" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="12">1,490 HYPE</text>
-
-  <!-- TCA Proof Summary Box -->
-  <rect x="828" y="238" width="284" height="74" rx="10" fill="#272727" stroke="#313131"/>
-  <text x="844" y="261" fill="#9B9B9B" font-family="system-ui, sans-serif" font-size="12" font-weight="500">VERIFIED ON-CHAIN TCA SAVINGS</text>
-  <text x="844" y="294" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="22" font-weight="600">+38 bps ($9,240 saved)</text>
+  <!-- Right precision dial graphic -->
+  <circle cx="965" cy="198" r="132" fill="#090D14" stroke="#1E2636" stroke-width="2"/>
+  <circle cx="965" cy="198" r="102" fill="#070A10" stroke="#243047" stroke-width="1.5" stroke-dasharray="4 6"/>
+  <circle cx="965" cy="198" r="68" fill="#0C1017" stroke="#3B82F6" stroke-width="2"/>
+  <!-- Corner targeting reticle brackets -->
+  <path d="M876 122V106H892" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M1054 122V106H1038" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M876 274V290H892" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M1054 274V290H1038" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="965" y="187" text-anchor="middle" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="600" letter-spacing="2">HYPE PERP</text>
+  <text x="965" y="216" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="24" font-weight="600">$66.63</text>
+  <rect x="920" y="226" width="90" height="20" rx="10" fill="#2563EB"/>
+  <text x="965" y="240" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace, monospace" font-size="10" font-weight="600">LIVE DEPTH</text>
 </svg>

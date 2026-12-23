@@ -3,7 +3,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   CheckCircle,
-  Cube,
+  Compass,
   EyeSlash,
   Gauge,
   GlobeHemisphereWest,
@@ -14,14 +14,14 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { TaglineReveal } from "@/components/TaglineReveal";
-import { HeroTcaWidget } from "@/components/HeroTcaWidget";
+import { VernierHeroDial } from "@/components/VernierHeroDial";
 
 const BENEFITS = [
   {
     icon: EyeSlash,
     title: "Zero parent order size leakage",
     detail:
-      "Total mandate size stays hidden behind an on chain keccak256 hash commitment until execution finishes, preventing predatory traders on Elysium from front running remaining treasury volume."
+      "Total mandate size stays hidden behind an on chain keccak256 hash commitment until execution finishes, preventing searchers on Elysium from front running remaining treasury volume."
   },
   {
     icon: Gauge,
@@ -132,81 +132,47 @@ const FAQS = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#000000] text-white">
+    <div className="min-h-screen flex flex-col bg-[#05070a] text-white">
       <Navbar />
 
       <main id="main-content" className="flex-1">
-        {/* 1. HERO SECTION (Strict A2, A4, B5 compliance: single primary CTA, max 680px copy, text gradient) */}
-        <section className="pt-24 pb-16 md:pt-24 md:pb-20 px-4 bg-[#000000]">
-          <div className="mx-auto max-w-6xl flex flex-col gap-12">
-            <div className="flex flex-col gap-6 pt-8">
-              <div className="inline-flex items-center gap-2 w-fit py-1 px-3 rounded-lg bg-[#181818] border border-[#313131]">
-                <Cube size={16} className="text-white" aria-hidden="true" />
-                <span className="caption-1 text-[#9B9B9B]">
-                  Built on Elysium L2 · Native EL1Read and ElysiumCoreWriter
-                </span>
-              </div>
+        {/* 1. APERTURE-INSPIRED ROTATING VERNIER CALIPER HERO */}
+        <VernierHeroDial />
 
-              <h1 className="heading-1 hero-heading-gradient max-w-[680px]">
-                Execute large HyperCore size
-                <br />
-                without moving the book.
-              </h1>
-
-              <p className="body-3 text-[#9B9B9B] max-w-[680px]">
-                Vernier slices protocol buybacks, DAO treasury orders, and vault rebalances into sealed,
-                depth calibrated child orders on Elysium L2 while custody stays inside your HyperCore account.
-              </p>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4 pt-2">
-                <Link href="/desk" className="btn-primary w-fit">
-                  <span>Open execution desk</span>
-                  <ArrowUpRight size={18} weight="bold" aria-hidden="true" />
-                </Link>
-
-                <span className="caption-2 text-[#9B9B9B]">
-                  100 ms Orbit block cadence · Zero custody transfer · On chain TCA receipt
-                </span>
-              </div>
-            </div>
-
-            <HeroTcaWidget />
-          </div>
-        </section>
-
-        {/* 2. MANDATORY TAGLINE REVEAL SECTION (Strict B11 word by word scroll activation) */}
+        {/* 2. MANDATORY WORD-BY-WORD SCROLL REVEAL */}
         <TaglineReveal text="Blind time sliced bots broadcast your intent and walk thin books. Vernier samples live HyperCore depth across sub second Elysium blocks, conceals parent size behind a hash commitment, and proves every fill on chain." />
 
-        {/* 3. PROBLEM TO SOLUTION + BENEFITS (A2 & A6) */}
-        <section className="py-20 px-4 bg-[#181818]">
-          <ScrollReveal className="mx-auto max-w-6xl flex flex-col gap-12">
+        {/* 3. CORE BENEFITS */}
+        <section className="py-20 px-4 bg-[#080b10] border-y border-[#1e2636]">
+          <ScrollReveal className="mx-auto max-w-7xl flex flex-col gap-12">
             <div className="flex flex-col gap-4 max-w-[680px]">
-              <span className="caption-3 font-mono text-[#9B9B9B] uppercase">Why naive execution leaks value</span>
+              <span className="caption-3 font-mono tracking-[0.18em] text-[#60a5fa] uppercase">
+                Why naive execution leaks value
+              </span>
               <h2 className="heading-3 text-white">
                 Large orders fail when execution ignores live market depth.
               </h2>
-              <p className="body-3 text-[#9B9B9B]">
+              <p className="body-3 text-[#8e96a4]">
                 Firing a market sweep walks thin price levels immediately. Handing size to an opaque off chain
                 bot removes auditability, while publishing a plain on chain TWAP exposes your remaining size
                 to every searcher watching the chain.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {BENEFITS.map((item) => {
                 const Icon = item.icon;
-                // Outer rounded-2xl (16px) with p-6 (24px -> gap >= 24, inner icon box stands independently)
                 return (
                   <div
                     key={item.title}
-                    className="p-6 rounded-2xl bg-[#1F1F1F] border border-[#313131] flex flex-col gap-4"
+                    className="group p-6 rounded-2xl bg-[#0c1017] border border-[#1e2636] hover:border-[#3b82f6]/50 flex flex-col gap-4 transition-all duration-500 ease-vernier"
                   >
-                    <div className="h-10 w-10 rounded-lg bg-[#272727] border border-[#313131] flex items-center justify-center">
-                      <Icon size={20} className="text-white" aria-hidden="true" />
+                    <div className="h-11 w-11 rounded-xl bg-[#111722] border border-[#243047] group-hover:border-[#3b82f6]/60 flex items-center justify-center transition-colors duration-300">
+                      <Icon size={22} className="text-[#60a5fa]" aria-hidden="true" />
                     </div>
                     <div className="flex flex-col gap-2">
                       <h3 className="title-1 text-white">{item.title}</h3>
-                      <p className="body-6 text-[#9B9B9B]">{item.detail}</p>
+                      <p className="body-6 text-[#8e96a4]">{item.detail}</p>
                     </div>
                   </div>
                 );
@@ -215,26 +181,34 @@ export default function HomePage() {
           </ScrollReveal>
         </section>
 
-        {/* 4. HOW IT WORKS (3 concrete architectural steps) */}
-        <section id="how-it-works" className="py-20 px-4 bg-[#000000]">
-          <ScrollReveal className="mx-auto max-w-6xl flex flex-col gap-12">
-            <div className="flex flex-col gap-4 max-w-[680px]">
-              <span className="caption-3 font-mono text-[#9B9B9B] uppercase">Three step execution loop</span>
-              <h2 className="heading-3 text-white">
-                Closed loop execution across EL1Read and ElysiumCoreWriter.
-              </h2>
+        {/* 4. HOW IT WORKS */}
+        <section id="how-it-works" className="py-20 px-4 bg-[#05070a]">
+          <ScrollReveal className="mx-auto max-w-7xl flex flex-col gap-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div className="flex flex-col gap-4 max-w-[680px]">
+                <span className="caption-3 font-mono tracking-[0.18em] text-[#60a5fa] uppercase">
+                  Three step execution loop
+                </span>
+                <h2 className="heading-3 text-white">
+                  Closed loop execution across EL1Read and ElysiumCoreWriter.
+                </h2>
+              </div>
+              <Link href="/desk?tour=1" className="btn-secondary w-fit">
+                <Compass size={16} weight="bold" aria-hidden="true" />
+                <span>Launch interactive UI tour</span>
+              </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {STEPS.map((item) => (
                 <div
                   key={item.step}
-                  className="p-6 rounded-2xl bg-[#181818] border border-[#313131] flex flex-col justify-between gap-6"
+                  className="p-6 rounded-2xl bg-[#0c1017] border border-[#1e2636] flex flex-col justify-between gap-8"
                 >
-                  <span className="heading-4 font-mono text-[#9B9B9B]">{item.step}</span>
+                  <span className="heading-4 font-mono text-[#60a5fa]">{item.step}</span>
                   <div className="flex flex-col gap-2">
                     <h3 className="title-1 text-white">{item.title}</h3>
-                    <p className="body-6 text-[#9B9B9B]">{item.description}</p>
+                    <p className="body-6 text-[#8e96a4]">{item.description}</p>
                   </div>
                 </div>
               ))}
@@ -242,36 +216,38 @@ export default function HomePage() {
           </ScrollReveal>
         </section>
 
-        {/* 5. VERIFIABLE PROOF & SAFEGUARD MATRIX */}
-        <section id="proof" className="py-20 px-4 bg-[#181818]">
-          <ScrollReveal className="mx-auto max-w-6xl flex flex-col gap-12">
+        {/* 5. SAFEGUARD MATRIX */}
+        <section id="proof" className="py-20 px-4 bg-[#080b10] border-y border-[#1e2636]">
+          <ScrollReveal className="mx-auto max-w-7xl flex flex-col gap-12">
             <div className="flex flex-col gap-4 max-w-[680px]">
-              <span className="caption-3 font-mono text-[#9B9B9B] uppercase">On chain invariants</span>
+              <span className="caption-3 font-mono tracking-[0.18em] text-[#60a5fa] uppercase">
+                On chain invariants
+              </span>
               <h2 className="heading-3 text-white">
                 Every slice decision is enforced and recorded in Solidity.
               </h2>
-              <p className="body-3 text-[#9B9B9B]">
+              <p className="body-3 text-[#8e96a4]">
                 When liquidity thins or cross venue prices diverge, Vernier does not blindly dump or silently
                 fail off chain. It emits an auditable SlicePaused event recording the exact precompile and
                 CoinGecko metrics that triggered protection.
               </p>
             </div>
 
-            <div className="p-4 rounded-3xl bg-[#1F1F1F] border border-[#313131] flex flex-col gap-3">
+            <div className="p-4 rounded-3xl bg-[#0c1017] border border-[#1e2636] flex flex-col gap-2.5">
               {SAFEGUARD_PROOFS.map((row) => (
                 <div
                   key={row.guard}
-                  className="p-4 rounded-lg bg-[#181818] border border-[#313131] grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
+                  className="p-4 rounded-xl bg-[#111722] border border-[#1e2636] grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
                 >
                   <div className="md:col-span-3 flex items-center gap-2">
-                    <ShieldCheck size={18} weight="fill" className="text-white shrink-0" aria-hidden="true" />
+                    <ShieldCheck size={18} weight="fill" className="text-[#3b82f6] shrink-0" aria-hidden="true" />
                     <span className="body-4 text-white">{row.guard}</span>
                   </div>
                   <div className="md:col-span-4">
-                    <span className="caption-4 font-mono text-[#9B9B9B]">{row.input}</span>
+                    <span className="caption-4 font-mono text-[#60a5fa]">{row.input}</span>
                   </div>
                   <div className="md:col-span-5">
-                    <span className="body-6 text-white">{row.response}</span>
+                    <span className="body-6 text-[#cbd5e1]">{row.response}</span>
                   </div>
                 </div>
               ))}
@@ -279,52 +255,60 @@ export default function HomePage() {
           </ScrollReveal>
         </section>
 
-        {/* 6. OBJECTION HANDLING FAQ (7 questions for institutional & technical scrutiny) */}
-        <section id="faq" className="py-20 px-4 bg-[#000000]">
+        {/* 6. TECHNICAL FAQ */}
+        <section id="faq" className="py-20 px-4 bg-[#05070a]">
           <ScrollReveal className="mx-auto max-w-4xl flex flex-col gap-12">
             <div className="flex flex-col gap-4 max-w-[680px]">
-              <span className="caption-3 font-mono text-[#9B9B9B] uppercase">Technical FAQ</span>
+              <span className="caption-3 font-mono tracking-[0.18em] text-[#60a5fa] uppercase">
+                Technical FAQ
+              </span>
               <h2 className="heading-3 text-white">Questions from treasuries, desks, and auditors.</h2>
             </div>
 
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
               {FAQS.map((faq) => (
                 <article
                   key={faq.question}
-                  className="p-6 rounded-2xl bg-[#181818] border border-[#313131] flex flex-col gap-3"
+                  className="p-6 rounded-2xl bg-[#0c1017] border border-[#1e2636] flex flex-col gap-2.5"
                 >
                   <h3 className="title-2 text-white">{faq.question}</h3>
-                  <p className="body-6 text-[#9B9B9B]">{faq.answer}</p>
+                  <p className="body-6 text-[#8e96a4]">{faq.answer}</p>
                 </article>
               ))}
             </div>
           </ScrollReveal>
         </section>
 
-        {/* 7. RISK REVERSAL & FINAL CTA (Identical primary CTA to Hero per A2.12) */}
-        <section className="py-20 px-4 bg-[#131209]">
-          <ScrollReveal className="mx-auto max-w-4xl p-8 md:p-12 rounded-3xl bg-[#181818] border border-[#313131] flex flex-col items-start gap-6">
-            <div className="inline-flex items-center gap-2 py-1 px-3 rounded-lg bg-[#272727]">
-              <CheckCircle size={16} weight="fill" className="text-white" aria-hidden="true" />
-              <span className="caption-1 text-white">
-                Zero custody risk · Cancel mandate on chain in one click
+        {/* 7. FINAL CTA */}
+        <section className="py-20 px-4 bg-[#05070a]">
+          <ScrollReveal className="aperture-stage mx-auto max-w-5xl p-8 md:p-12 rounded-3xl border border-[#243047] flex flex-col items-start gap-6">
+            <div className="inline-flex items-center gap-2 py-1 px-3 rounded-full bg-[#111722] border border-[#243047]">
+              <CheckCircle size={15} weight="fill" className="text-[#22c55e]" aria-hidden="true" />
+              <span className="caption-4 font-mono tracking-wider text-white uppercase">
+                Zero custody risk · Live WebSocket charts · Guided UI tour
               </span>
             </div>
 
             <h2 className="heading-3 text-white max-w-[680px]">
-              Test sealed depth calibrated execution against live HyperCore books today.
+              Stream live HyperCore books and test sealed execution inside your browser.
             </h2>
 
-            <p className="body-3 text-[#9B9B9B] max-w-[680px]">
-              Run real compiled VernierEngine Solidity bytecode against live HyperCore L2 order books and
-              signed CoinGecko regime attestations in the instant EVM devnet, or connect directly to Elysium
-              Testnet and Mainnet.
+            <p className="body-3 text-[#8e96a4] max-w-[680px]">
+              Run real compiled VernierEngine Solidity bytecode against live HyperCore candles, WebSocket L2
+              ladders, and signed CoinGecko regime attestations, or connect directly to Elysium Testnet and
+              Mainnet.
             </p>
 
-            <Link href="/desk" className="btn-primary">
-              <span>Open execution desk</span>
-              <ArrowUpRight size={18} weight="bold" aria-hidden="true" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/desk" className="btn-primary !px-5">
+                <span>OPEN DESK</span>
+                <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
+              </Link>
+              <Link href="/desk?tour=1" className="btn-secondary !px-5">
+                <Compass size={16} weight="bold" aria-hidden="true" />
+                <span>TAKE GUIDED TOUR</span>
+              </Link>
+            </div>
           </ScrollReveal>
         </section>
       </main>

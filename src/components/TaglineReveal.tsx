@@ -28,13 +28,11 @@ export function TaglineReveal({ text }: TaglineRevealProps) {
       const rect = el.getBoundingClientRect();
       const viewportH = window.innerHeight || 800;
 
-      // Trigger band: starts activating when top hits 78% of viewport, completes at 28%
-      const startLine = viewportH * 0.78;
+      const startLine = viewportH * 0.8;
       const endLine = viewportH * 0.28;
       const rawProgress = (startLine - rect.top) / Math.max(1, startLine - endLine);
       const clamped = Math.max(0, Math.min(1, rawProgress));
-      const count = Math.round(clamped * words.length);
-      setActiveCount((prev) => (count > prev ? count : count));
+      setActiveCount(Math.round(clamped * words.length));
     };
 
     const onScrollOrResize = () => {
@@ -50,9 +48,7 @@ export function TaglineReveal({ text }: TaglineRevealProps) {
     return () => {
       window.removeEventListener("scroll", onScrollOrResize);
       window.removeEventListener("resize", onScrollOrResize);
-      if (rafId !== 0) {
-        window.cancelAnimationFrame(rafId);
-      }
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
     };
   }, [words.length]);
 
@@ -60,17 +56,17 @@ export function TaglineReveal({ text }: TaglineRevealProps) {
     <section
       ref={containerRef}
       aria-label="Core execution principle"
-      className="py-20 md:py-24 px-4 bg-[#000000]"
+      className="py-20 md:py-24 px-4 bg-[#05070a]"
     >
-      <div className="mx-auto max-w-5xl">
-        <p className="heading-2 max-w-[680px]">
+      <div className="mx-auto max-w-6xl">
+        <p className="heading-2 max-w-[760px]">
           {words.map((word, idx) => {
             const isActivated = reducedMotion || idx < activeCount;
             return (
               <span
                 key={`${word}-${idx}`}
                 className={`inline-block mr-3 transition-opacity duration-500 ease-vernier ${
-                  isActivated ? "text-white opacity-100" : "text-white opacity-30"
+                  isActivated ? "text-white opacity-100" : "text-[#64748b] opacity-30"
                 }`}
               >
                 {word}

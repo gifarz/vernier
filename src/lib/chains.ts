@@ -34,6 +34,11 @@ export interface SupportedAsset {
   assetId: number;
   symbol: "HYPE" | "BTC" | "ETH" | "SOL";
   name: string;
+  codeLabel: string;
+  indexLabel: string;
+  subtitle: string;
+  description: string;
+  specs: [string, string, string];
   hyperliquidCoin: string;
   coingeckoId: string;
   defaultMandateSize: number;
@@ -49,53 +54,77 @@ export const SUPPORTED_ASSETS: SupportedAsset[] = [
     assetId: 0,
     symbol: "HYPE",
     name: "Hyperliquid",
+    codeLabel: "HYPE PERP",
+    indexLabel: "01 — 04",
+    subtitle: "HYPERCORE · EL1READ 100 MS",
+    description:
+      "Primary protocol buyback and treasury venue. Calibrates sealed slices against live HyperCore order book persistence with CoinGecko cross venue circuit protection.",
+    specs: ["SEALED COMMIT", "3-BLOCK RING", "IOC LIMIT"],
     hyperliquidCoin: "HYPE",
     coingeckoId: "hyperliquid",
-    defaultMandateSize: 8500,
-    defaultMinSlice: 150,
-    defaultMaxSlice: 2200,
+    defaultMandateSize: 4200,
+    defaultMinSlice: 80,
+    defaultMaxSlice: 1200,
     priceDecimals: 3,
     sizeDecimals: 1,
-    fallbackMidUsd: 28.64
+    fallbackMidUsd: 66.63
   },
   {
     assetId: 1,
     symbol: "BTC",
     name: "Bitcoin",
+    codeLabel: "BTC PERP",
+    indexLabel: "02 — 04",
+    subtitle: "DEEP LIQUIDITY · INSTITUTIONAL",
+    description:
+      "High notional perpetual execution calibrated against global CEX VWAP from Binance, Bybit, Coinbase, and OKX. Halts toxic fills during localized squeeze premiums.",
+    specs: ["CROSS-VENUE", "EIP-712 GUARD", "NON-CUSTODIAL"],
     hyperliquidCoin: "BTC",
     coingeckoId: "bitcoin",
-    defaultMandateSize: 3.6,
-    defaultMinSlice: 0.08,
-    defaultMaxSlice: 0.95,
+    defaultMandateSize: 6.5,
+    defaultMinSlice: 0.12,
+    defaultMaxSlice: 1.8,
     priceDecimals: 1,
     sizeDecimals: 3,
-    fallbackMidUsd: 97420.5
+    fallbackMidUsd: 47193.0
   },
   {
     assetId: 2,
     symbol: "ETH",
     name: "Ethereum",
+    codeLabel: "ETH PERP",
+    indexLabel: "03 — 04",
+    subtitle: "VAULT REBALANCE · TCA PROOF",
+    description:
+      "Purpose built for DAO treasuries and delta neutral vaults rebalancing size across HyperCore without leaking parent remaining inventory into public calldata.",
+    specs: ["HASH SEALED", "SELF-HEALING", "ASYNC LOCK"],
     hyperliquidCoin: "ETH",
     coingeckoId: "ethereum",
-    defaultMandateSize: 85,
-    defaultMinSlice: 2,
-    defaultMaxSlice: 22,
+    defaultMandateSize: 165,
+    defaultMinSlice: 4,
+    defaultMaxSlice: 45,
     priceDecimals: 2,
     sizeDecimals: 2,
-    fallbackMidUsd: 3428.4
+    fallbackMidUsd: 1517.79
   },
   {
     assetId: 3,
     symbol: "SOL",
     name: "Solana",
+    codeLabel: "SOL PERP",
+    indexLabel: "04 — 04",
+    subtitle: "HIGH BETA · ANTI-SPOOF",
+    description:
+      "Volatile perpetual book protected by sub second ArbSys block persistence. Ignores fleeting fake ask walls across the asynchronous CoreWriter settlement gap.",
+    specs: ["VOLATILITY CAP", "MIN-DEPTH", "VERIFIED TCA"],
     hyperliquidCoin: "SOL",
     coingeckoId: "solana",
-    defaultMandateSize: 1400,
-    defaultMinSlice: 30,
-    defaultMaxSlice: 360,
+    defaultMandateSize: 2800,
+    defaultMinSlice: 60,
+    defaultMaxSlice: 750,
     priceDecimals: 2,
     sizeDecimals: 1,
-    fallbackMidUsd: 194.25
+    fallbackMidUsd: 58.98
   }
 ];
 

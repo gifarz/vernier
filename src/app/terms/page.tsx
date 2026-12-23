@@ -6,7 +6,7 @@ import { Footer } from "@/components/Footer";
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#000000]">
+    <div className="min-h-screen flex flex-col bg-[#05070a]">
       <Navbar />
       <main id="main-content" className="flex-1 pt-24 pb-20 px-4">
         <article className="mx-auto max-w-2xl flex flex-col gap-6">
@@ -15,17 +15,17 @@ export default function TermsPage() {
             <span>Back to overview</span>
           </Link>
           <h1 className="heading-3 text-white">Terms of use</h1>
-          <p className="body-6 text-[#9B9B9B]">Last updated December 23, 2026</p>
-          <div className="p-6 rounded-2xl bg-[#181818] border border-[#313131] flex flex-col gap-4">
+          <p className="body-6 text-[#8e96a4]">Last updated December 23, 2026</p>
+          <div className="p-6 rounded-2xl bg-[#0c1017] border border-[#1e2636] flex flex-col gap-4">
             <h2 className="title-2 text-white">Protocol execution model</h2>
-            <p className="body-6 text-[#9B9B9B]">
+            <p className="body-6 text-[#8e96a4]">
               Vernier provides smart contract execution guardrails on Elysium L2 interacting with HyperCore
               through user authorized trade only agents. Users retain sole custody of all funds and margin
               inside their HyperCore account and may revoke agent authorization or cancel active mandates at
               any time.
             </p>
             <h2 className="title-2 text-white">Asynchronous settlement risks</h2>
-            <p className="body-6 text-[#9B9B9B]">
+            <p className="body-6 text-[#8e96a4]">
               Reads through EL1Read are attested by the Elysium sequencer and writes through
               ElysiumCoreWriter settle asynchronously on HyperCore. Users remain responsible for configuring
               slippage caps, participation bounds, and cross venue dislocation thresholds appropriate for

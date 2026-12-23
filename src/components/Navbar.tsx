@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight } from "@phosphor-icons/react";
+import { ArrowUpRight, Compass } from "@phosphor-icons/react";
 
 interface NavItem {
   label: string;
@@ -11,11 +11,11 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Overview", href: "/" },
-  { label: "Architecture", href: "/#how-it-works" },
-  { label: "Proof", href: "/#proof" },
+  { label: "OVERVIEW", href: "/" },
+  { label: "ARCHITECTURE", href: "/#how-it-works" },
+  { label: "PROOF", href: "/#proof" },
   { label: "FAQ", href: "/#faq" },
-  { label: "Execution desk", href: "/desk" }
+  { label: "DESK", href: "/desk" }
 ];
 
 export function Navbar() {
@@ -27,11 +27,7 @@ export function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    if (menuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = menuOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
@@ -42,38 +38,36 @@ export function Navbar() {
       <header className="fixed top-4 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
         <nav
           aria-label="Primary navigation"
-          className="pointer-events-auto flex items-center justify-between gap-6 py-2 px-3 rounded-2xl bg-[#181818]/85 backdrop-blur-md border border-[#313131]"
+          className="pointer-events-auto flex items-center justify-between gap-5 py-2 px-3 rounded-full bg-[#0c1017]/85 backdrop-blur-xl border border-[#1e2636] shadow-[0_12px_36px_-12px_rgba(0,0,0,0.85)]"
         >
           <Link
             href="/"
-            className="flex items-center gap-2 py-1 px-2 rounded-lg transition-opacity duration-300 ease-vernier hover:opacity-85"
+            className="flex items-center gap-2.5 pl-1 pr-2 rounded-full transition-opacity duration-300 ease-vernier hover:opacity-85"
           >
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-white text-black caption-3 font-mono">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#2563eb] text-white caption-3 font-mono font-bold shadow-[0_0_16px_-2px_rgba(37,99,235,0.75)]">
               V
             </span>
-            <span className="title-4 text-white">Vernier</span>
-            <span className="hidden sm:inline-flex items-center py-0.5 px-2 rounded bg-[#272727] text-[#9B9B9B] caption-4 font-mono">
-              Elysium L2
-            </span>
+            <div className="flex flex-col leading-none">
+              <span className="caption-3 font-semibold tracking-[0.14em] text-white">VERNIER</span>
+              <span className="hidden sm:block text-[10px] font-mono tracking-[0.12em] text-[#64748b] mt-0.5">
+                ELYSIUM L2
+              </span>
+            </div>
           </Link>
 
           <div className="hidden md:flex items-center gap-1">
             {NAV_ITEMS.map((item) => {
               const isActive =
-                item.href === "/desk"
-                  ? pathname === "/desk"
-                  : item.href === "/"
-                    ? pathname === "/"
-                    : false;
+                item.href === "/desk" ? pathname === "/desk" : item.href === "/" ? pathname === "/" : false;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`py-2 px-3 rounded-lg title-4 transition-colors duration-300 ease-vernier ${
+                  className={`py-1.5 px-3 rounded-full caption-4 font-mono tracking-[0.1em] transition-colors duration-300 ease-vernier ${
                     isActive
-                      ? "bg-[#272727] text-white"
-                      : "text-[#9B9B9B] hover:text-white hover:bg-[#1F1F1F]"
+                      ? "bg-[#151e2e] text-white border border-[#2b364d]"
+                      : "text-[#8e96a4] hover:text-white hover:bg-[#111722]"
                   }`}
                 >
                   {item.label}
@@ -82,10 +76,16 @@ export function Navbar() {
             })}
           </div>
 
-          <div className="hidden md:flex items-center">
-            <Link href="/desk" className="btn-primary button-sm">
-              <span>Open execution desk</span>
-              <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
+          <div className="hidden md:flex items-center gap-2">
+            {pathname !== "/desk" && (
+              <Link href="/desk?tour=1" className="btn-secondary !py-1.5 !px-3.5 !text-xs font-mono tracking-wider">
+                <Compass size={14} weight="bold" aria-hidden="true" />
+                <span>TOUR</span>
+              </Link>
+            )}
+            <Link href="/desk" className="btn-primary !py-1.5 !px-4 !text-xs font-mono tracking-wider">
+              <span>OPEN DESK</span>
+              <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
             </Link>
           </div>
 
@@ -95,7 +95,7 @@ export function Navbar() {
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation-panel"
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
-            className="md:hidden relative flex h-8 w-8 items-center justify-center rounded-lg bg-[#272727] text-white transition-transform duration-300 ease-vernier active:scale-95"
+            className="md:hidden relative flex h-8 w-8 items-center justify-center rounded-full bg-[#111722] border border-[#243047] text-white transition-transform duration-300 ease-vernier active:scale-95"
           >
             <span
               className={`absolute h-0.5 w-4 bg-white transition-transform duration-500 ease-vernier ${
@@ -116,16 +116,16 @@ export function Navbar() {
         </nav>
       </header>
 
-      {/* B7 Full height mobile menu with staggered link entrance moving up 24px (Spacing-300) stepped 60ms */}
+      {/* Full-height Mobile Drawer */}
       <div
         id="mobile-navigation-panel"
         aria-hidden={!menuOpen}
-        className={`fixed inset-0 z-30 md:hidden bg-[#000000]/95 backdrop-blur-xl transition-opacity duration-500 ease-vernier ${
+        className={`fixed inset-0 z-30 md:hidden bg-[#05070a]/95 backdrop-blur-xl transition-opacity duration-500 ease-vernier ${
           menuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
       >
         <div className="flex h-full flex-col justify-between pt-24 pb-10 px-6">
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {NAV_ITEMS.map((item, index) => {
               const isActive =
                 item.href === "/desk" ? pathname === "/desk" : item.href === "/" ? pathname === "/" : false;
@@ -136,12 +136,10 @@ export function Navbar() {
                   href={item.href}
                   onClick={() => setMenuOpen(false)}
                   aria-current={isActive ? "page" : undefined}
-                  style={{
-                    transitionDelay: menuOpen ? `${delayMs}ms` : "0ms"
-                  }}
-                  className={`py-3 px-4 rounded-xl heading-5 transition-all duration-500 ease-vernier ${
+                  style={{ transitionDelay: menuOpen ? `${delayMs}ms` : "0ms" }}
+                  className={`py-3 px-4 rounded-xl heading-5 font-mono tracking-wider transition-all duration-500 ease-vernier ${
                     menuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
-                  } ${isActive ? "bg-[#1F1F1F] text-white" : "text-[#9B9B9B] hover:text-white"}`}
+                  } ${isActive ? "bg-[#111722] text-white border border-[#2b364d]" : "text-[#8e96a4] hover:text-white"}`}
                 >
                   {item.label}
                 </Link>
@@ -151,17 +149,25 @@ export function Navbar() {
 
           <div
             style={{ transitionDelay: menuOpen ? "300ms" : "0ms" }}
-            className={`transition-all duration-500 ease-vernier ${
+            className={`flex flex-col gap-3 transition-all duration-500 ease-vernier ${
               menuOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
             }`}
           >
+            <Link
+              href="/desk?tour=1"
+              onClick={() => setMenuOpen(false)}
+              className="btn-secondary w-full justify-center"
+            >
+              <Compass size={16} weight="bold" aria-hidden="true" />
+              <span>START GUIDED TOUR</span>
+            </Link>
             <Link
               href="/desk"
               onClick={() => setMenuOpen(false)}
               className="btn-primary w-full justify-center"
             >
-              <span>Open execution desk</span>
-              <ArrowUpRight size={18} weight="bold" aria-hidden="true" />
+              <span>OPEN DESK</span>
+              <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
             </Link>
           </div>
         </div>
