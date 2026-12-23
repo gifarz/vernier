@@ -77,16 +77,23 @@ export function Navbar() {
           </div>
 
           <div className="hidden md:flex items-center gap-2">
-            {pathname !== "/desk" && (
-              <Link href="/desk?tour=1" className="btn-secondary !py-1.5 !px-3.5 !text-xs font-mono tracking-wider">
-                <Compass size={14} weight="bold" aria-hidden="true" />
-                <span>TOUR</span>
-              </Link>
+            {pathname === "/desk" ? (
+              <span className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full bg-[#0f1d38] border border-[#2563eb]/50 caption-4 font-mono tracking-wider text-[#93c5fd]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
+                <span>LIVE DESK</span>
+              </span>
+            ) : (
+              <>
+                <Link href="/desk?tour=1" className="btn-secondary !py-1.5 !px-3.5 !text-xs font-mono tracking-wider">
+                  <Compass size={14} weight="bold" aria-hidden="true" />
+                  <span>TOUR</span>
+                </Link>
+                <Link href="/desk" className="btn-primary !py-1.5 !px-4 !text-xs font-mono tracking-wider">
+                  <span>OPEN DESK</span>
+                  <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
+                </Link>
+              </>
             )}
-            <Link href="/desk" className="btn-primary !py-1.5 !px-4 !text-xs font-mono tracking-wider">
-              <span>OPEN DESK</span>
-              <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
-            </Link>
           </div>
 
           <button

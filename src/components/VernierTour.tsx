@@ -94,6 +94,11 @@ export function VernierTour({ steps, isOpen, onClose }: VernierTourProps) {
   const isLast = stepIdx === steps.length - 1;
   const progressPct = ((stepIdx + 1) / steps.length) * 100;
 
+  // Smart placement: keep guide card opposite the highlighted element so it never covers charts or ticker metadata
+  const placeCardTop = rect !== null && rect.top > window.innerHeight * 0.45;
+  const placeCardLeft =
+    currentStep.target === "live-charts" || currentStep.target === "execution-controls" || currentStep.target === "stress-lab";
+
   return (
     <div
       className="fixed inset-0 z-50 pointer-events-auto"
@@ -129,8 +134,12 @@ export function VernierTour({ steps, isOpen, onClose }: VernierTourProps) {
         </div>
       )}
 
-      {/* Floating Tour Control Card (anchored bottom center/right for zero overlap) */}
-      <div className="fixed bottom-5 right-5 left-5 sm:left-auto sm:w-[400px] z-10 p-5 rounded-2xl bg-[#0c1017]/95 backdrop-blur-xl border border-[#2b364d] shadow-2xl flex flex-col gap-4">
+      {/* Floating Tour Control Card (smartly positioned opposite target to avoid overlap) */}
+      <div
+        className={`fixed ${placeCardTop ? "top-20" : "bottom-5"} ${
+          placeCardLeft ? "left-5 sm:right-auto" : "right-5 sm:left-auto"
+        } left-5 right-5 sm:w-[390px] z-10 p-5 rounded-2xl bg-[#0c1017]/95 backdrop-blur-xl border border-[#2b364d] shadow-2xl flex flex-col gap-4 transition-all duration-500 ease-vernier`}
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
             <span className="caption-4 font-mono text-[#60a5fa] tracking-wider uppercase">

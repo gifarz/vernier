@@ -710,6 +710,32 @@ export function LiveCharts({
                       r={p.mult === 1 ? 5 : 3}
                       fill="#3b82f6"
                     />
+                    {p.mult === 1 && (
+                      <>
+                        <text
+                          x={slippageGeometry.sx(i)}
+                          y={Math.max(14, slippageGeometry.sy(p.sweepBps) - 10)}
+                          textAnchor="middle"
+                          fill="#fca5a5"
+                          fontSize="10"
+                          fontWeight="600"
+                          fontFamily="var(--font-geist-mono), monospace"
+                        >
+                          {Math.round(p.sweepBps)} bps
+                        </text>
+                        <text
+                          x={slippageGeometry.sx(i)}
+                          y={Math.max(14, slippageGeometry.sy(p.vernierBps) - 10)}
+                          textAnchor="middle"
+                          fill="#93c5fd"
+                          fontSize="10"
+                          fontWeight="600"
+                          fontFamily="var(--font-geist-mono), monospace"
+                        >
+                          {p.vernierBps.toFixed(1)} bps
+                        </text>
+                      </>
+                    )}
                     <text
                       x={slippageGeometry.sx(i)}
                       y={slippageGeometry.H - 12}

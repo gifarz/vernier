@@ -17,7 +17,7 @@ import { simulatePreTradeTca } from "@/lib/tca";
 import { useLiveMarket } from "@/lib/useLiveMarket";
 
 function fmtPx(px: number, dec: number): string {
-  return px.toLocaleString(undefined, {
+  return px.toLocaleString("en-US", {
     minimumFractionDigits: dec,
     maximumFractionDigits: dec
   });
@@ -83,11 +83,9 @@ export function VernierHeroDial() {
 
   const tcaPreview = useMemo(() => {
     if (!livePreview) return null;
+    // Keep book.midPrice anchored to its own ladder prices so real-time WS drift never skews simulated sweep impact
     return simulatePreTradeTca({
-      book: {
-        ...livePreview.book,
-        midPrice: activeContext.midPrice > 0 ? activeContext.midPrice : livePreview.book.midPrice
-      },
+      book: livePreview.book,
       regime: livePreview.regime,
       isBuy: true,
       totalSize: activeAsset.defaultMandateSize,
@@ -96,7 +94,7 @@ export function VernierHeroDial() {
       maxSpreadBps: 25,
       maxCrossVenueDislocationBps: 28
     });
-  }, [livePreview, activeContext.midPrice, activeAsset.defaultMandateSize]);
+  }, [livePreview, activeAsset.defaultMandateSize]);
 
   const rotationDeg = -activeIndex * 90;
 
@@ -110,9 +108,9 @@ export function VernierHeroDial() {
     <section className="aperture-stage relative pt-24 pb-12 md:pt-28 md:pb-16 px-4 overflow-hidden border-b border-[#1e2636]">
       <div className="mx-auto max-w-7xl relative">
         {/* Asymmetric Split Hero (Aperture-inspired layout) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center min-h-[580px]">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-6 items-center min-h-[540px]">
           {/* LEFT: Instrument Index, Display Title, Specs, Live Price, Blue Pill CTA */}
-          <div className="lg:col-span-5 flex flex-col gap-5 z-10">
+          <div className="md:col-span-5 flex flex-col gap-5 z-10">
             <div className="flex flex-wrap items-center gap-3">
               <span className="caption-3 font-mono tracking-[0.2em] text-[#8e96a4]">
                 {activeAsset.indexLabel}
@@ -217,7 +215,7 @@ export function VernierHeroDial() {
           </div>
 
           {/* RIGHT / CENTER: Rotating Mechanical Vernier Caliper Dial */}
-          <div className="lg:col-span-7 relative flex flex-col items-center justify-center min-h-[420px] sm:min-h-[500px]">
+          <div className="md:col-span-7 relative flex flex-col items-center justify-center min-h-[380px] sm:min-h-[460px]">
             {/* Ambient Cobalt Horizon Glow behind upper dial rim */}
             <div
               aria-hidden="true"
@@ -266,10 +264,10 @@ export function VernierHeroDial() {
                     const isMid = i % 3 === 0;
                     const rOuter = 182;
                     const rInner = isMajor ? 166 : isMid ? 172 : 176;
-                    const x1 = 230 + Math.cos(angle) * rOuter;
-                    const y1 = 230 + Math.sin(angle) * rOuter;
-                    const x2 = 230 + Math.cos(angle) * rInner;
-                    const y2 = 230 + Math.sin(angle) * rInner;
+                    const x1 = Number((230 + Math.cos(angle) * rOuter).toFixed(2));
+                    const y1 = Number((230 + Math.sin(angle) * rOuter).toFixed(2));
+                    const x2 = Number((230 + Math.cos(angle) * rInner).toFixed(2));
+                    const y2 = Number((230 + Math.sin(angle) * rInner).toFixed(2));
                     return (
                       <line
                         key={i}
@@ -289,8 +287,8 @@ export function VernierHeroDial() {
                   const angleDeg = STATION_ANGLES[idx] - 90; // place index 0 at top 12 o'clock
                   const rad = (angleDeg * Math.PI) / 180;
                   const radiusPct = 39.5;
-                  const leftPct = 50 + Math.cos(rad) * radiusPct;
-                  const topPct = 50 + Math.sin(rad) * radiusPct;
+                  const leftPct = Number((50 + Math.cos(rad) * radiusPct).toFixed(4));
+                  const topPct = Number((50 + Math.sin(rad) * radiusPct).toFixed(4));
                   const isActive = idx === activeIndex;
                   const isHovered = hoveredIdx === idx;
                   const ctx = contexts[asset.symbol];
@@ -452,6 +450,8 @@ export function VernierHeroDial() {
       >
         <div onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-[#020305]/70 backdrop-blur-sm" />
         <aside
+          role="dialog"
+          aria-modal="true"
           aria-label={`${activeAsset.codeLabel} live specification drawer`}
           style={{ transform: drawerOpen ? "translateX(0)" : "translateX(100%)" }}
           className="absolute right-0 top-0 h-full w-full max-w-[440px] bg-[#0a0e15] border-l border-[#1e2636] p-6 flex flex-col justify-between gap-6 overflow-y-auto vernier-scroll transition-transform duration-500 ease-vernier"
