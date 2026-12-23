@@ -6,6 +6,8 @@
   "scripts": {
     "compile:contracts": "tsx scripts/compile-contracts.ts",
     "test:contracts": "tsx --test test/vernier.contracts.test.ts",
+    "probe:elysium": "tsx scripts/probe-elysium.ts",
+    "keeper:elysium": "tsx scripts/keeper.ts",
     "deploy:elysium": "tsx scripts/deploy-elysium.ts",
     "dev": "next dev",
     "build": "npm run compile:contracts && next build",

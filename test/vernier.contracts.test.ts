@@ -70,6 +70,7 @@ function makeRegime(globalVwapUsd = 30.0, factorBps = 10_000): CoinGeckoRegimeFe
     assetId: 0,
     coingeckoId: "hyperliquid",
     source: "calibrated_mirror",
+    volatilityMethod: "mirror_fallback",
     globalVwapUsd,
     globalVolume24hUsd: 650_000_000,
     realizedVolBps: 320,
@@ -362,5 +363,26 @@ describe("VernierEngine + VernierRegimeVerifier Solidity Adversarial Suite", () 
       (finalView?.tca.slippageSavedVsSweepBps ?? 0) > 0,
       `Expected positive slippage savings vs single market sweep, got ${finalView?.tca.slippageSavedVsSweepBps} bps`
     );
+  });
+
+  it("7. Wires pluggable EL1ReadBookAdapter and CoreWriterExecutionAdapter without modifying VernierEngine", async () => {
+    const rt = await VernierEvmRuntime.create();
+    assert.ok(rt.bookAdapterAddress.startsWith("0x"));
+    assert.ok(rt.executionAdapterAddress.startsWith("0x"));
+    const book = makeDeterministicBook({ mid: 30.0, askLevelSize: 700, hcBlockNumber: 500 });
+    await rt.syncOrderBookToEL1Read(book);
+    const { commitment } = buildCommitment(1200, "adapters");
+    const { mandateId } = await rt.createMandate({
+      assetId: 0,
+      isBuy: true,
+      sizeCommitment: commitment,
+      maxSlippageBps: 50,
+      maxDepthParticipationBps: 2500,
+      maxSpreadBps: 25,
+      maxCrossVenueDislocationBps: 30,
+      minSliceSizeE8: toE8(50),
+      maxSliceSizeE8: toE8(800)
+    });
+    assert.ok(mandateId >= 1);
   });
 });

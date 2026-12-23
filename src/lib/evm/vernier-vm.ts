@@ -53,6 +53,8 @@ export interface DecodedCallOutput<T = any> {
 
 export class VernierEvmRuntime {
   private evm!: EVM;
+  public bookAdapterAddress!: `0x${string}`;
+  public executionAdapterAddress!: `0x${string}`;
   public verifierAddress!: `0x${string}`;
   public engineAddress!: `0x${string}`;
   public regimeSignerAddress!: `0x${string}`;
@@ -106,6 +108,20 @@ export class VernierEvmRuntime {
       args: [12_480_100n, BigInt(DEVNET_CHAIN_ID)]
     });
 
+    // Deploy pluggable precompile adapters isolating VernierEngine from evolving official ABIs
+    this.bookAdapterAddress = await this.deployContract(
+      DEVNET_DEPLOYER,
+      artifacts.EL1ReadBookAdapter.abi,
+      artifacts.EL1ReadBookAdapter.bytecode,
+      [ELYSIUM_SYSTEM_ADDRESSES.el1Read]
+    );
+    this.executionAdapterAddress = await this.deployContract(
+      DEVNET_DEPLOYER,
+      artifacts.CoreWriterExecutionAdapter.abi,
+      artifacts.CoreWriterExecutionAdapter.bytecode,
+      [ELYSIUM_SYSTEM_ADDRESSES.coreWriter]
+    );
+
     // Deploy VernierRegimeVerifier with EIP-712 CoinGecko oracle signer
     this.regimeSignerAddress = getRegimeSignerAccount().address;
     this.verifierAddress = await this.deployContract(
@@ -115,13 +131,22 @@ export class VernierEvmRuntime {
       [this.regimeSignerAddress]
     );
 
-    // Deploy VernierEngine pointing to system precompiles and EIP-712 regime verifier
+    // Deploy VernierEngine pointing to pluggable adapters
     this.engineAddress = await this.deployContract(
       DEVNET_DEPLOYER,
       artifacts.VernierEngine.abi,
       artifacts.VernierEngine.bytecode,
-      [ELYSIUM_SYSTEM_ADDRESSES.el1Read, ELYSIUM_SYSTEM_ADDRESSES.coreWriter, this.verifierAddress]
+      [this.bookAdapterAddress, this.executionAdapterAddress, this.verifierAddress]
     );
+
+    // Wire VernierEngine callback relay into CoreWriterExecutionAdapter
+    await this.callContract({
+      caller: DEVNET_DEPLOYER,
+      to: this.executionAdapterAddress,
+      abi: artifacts.CoreWriterExecutionAdapter.abi,
+      functionName: "setEngine",
+      args: [this.engineAddress]
+    });
 
     // Pre-authorize trader's HyperCore trade-only API agent on ElysiumCoreWriter and bind in VernierEngine
     await this.authorizeAgentOnHyperCore(DEVNET_TRADER, DEVNET_TRADE_AGENT, true);

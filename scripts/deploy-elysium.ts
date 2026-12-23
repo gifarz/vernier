@@ -56,8 +56,29 @@ async function main() {
   const publicClient = createPublicClient({ chain, transport: http() });
   const walletClient = createWalletClient({ account, chain, transport: http() });
 
-  console.log(`Deploying Vernier protocol to ${chain.name} (Chain ID ${chain.id}) from ${account.address}...`);
+  console.log(`Deploying Vernier adapter suite to ${chain.name} (Chain ID ${chain.id}) from ${account.address}...`);
 
+  // 1. Deploy pluggable EL1Read Book Adapter
+  const bookAdapterHash = await walletClient.deployContract({
+    abi: artifacts.EL1ReadBookAdapter.abi,
+    bytecode: artifacts.EL1ReadBookAdapter.bytecode,
+    args: [el1ReadAddress]
+  });
+  const bookAdapterReceipt = await publicClient.waitForTransactionReceipt({ hash: bookAdapterHash });
+  const bookAdapterAddress = bookAdapterReceipt.contractAddress!;
+  console.log(`EL1ReadBookAdapter deployed at ${bookAdapterAddress} (tx: ${bookAdapterHash})`);
+
+  // 2. Deploy pluggable ElysiumCoreWriter Execution Adapter
+  const execAdapterHash = await walletClient.deployContract({
+    abi: artifacts.CoreWriterExecutionAdapter.abi,
+    bytecode: artifacts.CoreWriterExecutionAdapter.bytecode,
+    args: [coreWriterAddress]
+  });
+  const execAdapterReceipt = await publicClient.waitForTransactionReceipt({ hash: execAdapterHash });
+  const execAdapterAddress = execAdapterReceipt.contractAddress!;
+  console.log(`CoreWriterExecutionAdapter deployed at ${execAdapterAddress} (tx: ${execAdapterHash})`);
+
+  // 3. Deploy EIP-712 CoinGecko Regime Verifier
   const verifierHash = await walletClient.deployContract({
     abi: artifacts.VernierRegimeVerifier.abi,
     bytecode: artifacts.VernierRegimeVerifier.bytecode,
@@ -67,14 +88,25 @@ async function main() {
   const verifierAddress = verifierReceipt.contractAddress!;
   console.log(`VernierRegimeVerifier deployed at ${verifierAddress} (tx: ${verifierHash})`);
 
+  // 4. Deploy VernierEngine pointing to pluggable adapters (NOT hardcoded precompile addresses)
   const engineHash = await walletClient.deployContract({
     abi: artifacts.VernierEngine.abi,
     bytecode: artifacts.VernierEngine.bytecode,
-    args: [el1ReadAddress, coreWriterAddress, verifierAddress]
+    args: [bookAdapterAddress, execAdapterAddress, verifierAddress]
   });
   const engineReceipt = await publicClient.waitForTransactionReceipt({ hash: engineHash });
   const engineAddress = engineReceipt.contractAddress!;
   console.log(`VernierEngine deployed at ${engineAddress} (tx: ${engineHash})`);
+
+  // 5. Wire engine address back into CoreWriterExecutionAdapter so callbacks relay strictly to VernierEngine
+  const wireHash = await walletClient.writeContract({
+    address: execAdapterAddress,
+    abi: artifacts.CoreWriterExecutionAdapter.abi,
+    functionName: "setEngine",
+    args: [engineAddress]
+  });
+  await publicClient.waitForTransactionReceipt({ hash: wireHash });
+  console.log(`CoreWriterExecutionAdapter.setEngine(${engineAddress}) tx: ${wireHash}`);
 
   const deploymentOut = {
     network: chain.name,
@@ -82,13 +114,18 @@ async function main() {
     deployedAt: new Date().toISOString(),
     deployer: account.address,
     regimeSigner,
-    el1Read: el1ReadAddress,
-    coreWriter: coreWriterAddress,
+    el1ReadTarget: el1ReadAddress,
+    coreWriterTarget: coreWriterAddress,
+    bookAdapter: bookAdapterAddress,
+    executionAdapter: execAdapterAddress,
     vernierRegimeVerifier: verifierAddress,
     vernierEngine: engineAddress,
     transactions: {
+      bookAdapter: bookAdapterHash,
+      executionAdapter: execAdapterHash,
       verifier: verifierHash,
-      engine: engineHash
+      engine: engineHash,
+      wireEngineCallback: wireHash
     }
   };
 

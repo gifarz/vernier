@@ -372,7 +372,36 @@ export function ExecutionDesk() {
       setWalletAddress(accounts[0] ?? null);
       setWalletChainId(chain.id);
       setTargetMode(target);
-      setStatusMessage(`Connected wallet ${shortHex(accounts[0] ?? "")} on ${chain.name} (Chain ID ${chain.id}).`);
+
+      // Honestly probe live Elysium precompile availability on the selected RPC
+      let precompileStatus = "Precompile probe unavailable.";
+      try {
+        const probeRes = await fetch(chain.rpcUrls.default.http[0], {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "eth_call",
+            params: [{ to: "0x0000000000000000000000000000000000000800", data: "0x" }, "latest"]
+          })
+        });
+        const probeJson = await probeRes.json();
+        if (probeJson?.error?.message) {
+          precompileStatus = `Live 0x800 probe returned: ${probeJson.error.message}. Actions below still execute in the local EVM sandbox until official EL1Read ABI & adapter are deployed.`;
+        } else if (probeJson?.result === "0x") {
+          precompileStatus =
+            "Live 0x800 has no active code on this network yet. Actions below still execute in the local EVM sandbox until ArbOS precompiles activate.";
+        } else {
+          precompileStatus =
+            "Live precompile responded. Configure deployed VernierEngine address after Jan 21 to send live wallet transactions.";
+        }
+      } catch {
+        precompileStatus =
+          "Could not probe 0x800 from browser. Actions below execute in the local EVM sandbox.";
+      }
+
+      setStatusMessage(`Wallet ${shortHex(accounts[0] ?? "")} connected to ${chain.name} (${chain.id}). ${precompileStatus}`);
     } catch (err: any) {
       setErrorBanner(err?.message ?? "Wallet connection or network switch was declined.");
     }
@@ -631,7 +660,7 @@ export function ExecutionDesk() {
                   targetMode === "devnet_vm" ? "bg-[#2563eb] text-white" : "text-[#8e96a4] hover:text-white"
                 }`}
               >
-                EVM Devnet
+                Local Sandbox
               </button>
               <button
                 type="button"
@@ -724,7 +753,7 @@ export function ExecutionDesk() {
           </div>
 
           <span className="caption-5 text-[#64748b]">
-            Solidity 0.8.26 · ArbBlock #{state?.arbBlockNumber.toLocaleString() ?? "..."}
+            Local EVM Sandbox (Solidity 0.8.26) · ArbBlock #{state?.arbBlockNumber.toLocaleString() ?? "..."}
           </span>
         </div>
       </section>
@@ -1042,7 +1071,7 @@ export function ExecutionDesk() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="caption-4 font-mono text-white">
-                      {displayedBook.symbol} L2 ({displayedBook.source === "hyperliquid_live" ? "WS LIVE" : "MIRROR"})
+                      {displayedBook.symbol} L2 ({displayedBook.source === "hyperliquid_live" ? "HL API" : "MIRROR"})
                     </span>
                     <span className="caption-5 font-mono text-[#8e96a4]">
                       Spread {displayedBook.spreadBps} bps
@@ -1179,7 +1208,7 @@ export function ExecutionDesk() {
                       CoinGecko EIP 712
                     </span>
                     <span className="caption-5 font-mono text-[#60a5fa]">
-                      {state.regime.source === "coingecko_live" ? "LIVE API" : "MIRROR"} ·{" "}
+                      {state.regime.source === "coingecko_live" ? "CG LIVE" : "MIRROR"} ·{" "}
                       {(state.regime.recommendedSliceFactorBps / 100).toFixed(0)}%
                     </span>
                   </div>

@@ -1,21 +1,42 @@
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { toE8 } from "./chains";
 import type { CoinGeckoRegimeFeed } from "./market-data";
 
-// Deterministic devnet oracle signer key (override in production via REGIME_SIGNER_PRIVATE_KEY)
-export const DEFAULT_REGIME_SIGNER_PK =
-  (typeof process !== "undefined" && process.env
-    ? (process.env.REGIME_SIGNER_PRIVATE_KEY as `0x${string}` | undefined)
-    : undefined) ??
-  "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d";
+// Ephemeral in-memory key strictly for local browser EVM sandbox sessions (never reused in production!).
+// Server/keeper/edge deployments MUST supply REGIME_SIGNER_PRIVATE_KEY via environment secret.
+let ephemeralSandboxPk: `0x${string}` | null = null;
 
-export function getRegimeSignerAccount() {
-  return privateKeyToAccount(DEFAULT_REGIME_SIGNER_PK);
+function resolveSignerPrivateKey(explicitPk?: `0x${string}`): `0x${string}` {
+  if (explicitPk) return explicitPk;
+  const envPk =
+    typeof process !== "undefined" && process.env
+      ? (process.env.REGIME_SIGNER_PRIVATE_KEY as `0x${string}` | undefined)
+      : undefined;
+  if (envPk && /^0x[0-9a-fA-F]{64}$/.test(envPk)) {
+    return envPk;
+  }
+  if (!ephemeralSandboxPk) {
+    ephemeralSandboxPk = generatePrivateKey();
+  }
+  return ephemeralSandboxPk;
+}
+
+export function getRegimeSignerAccount(explicitPk?: `0x${string}`) {
+  return privateKeyToAccount(resolveSignerPrivateKey(explicitPk));
+}
+
+export function isServerSignerConfigured(): boolean {
+  const envPk =
+    typeof process !== "undefined" && process.env
+      ? process.env.REGIME_SIGNER_PRIVATE_KEY
+      : undefined;
+  return Boolean(envPk && /^0x[0-9a-fA-F]{64}$/.test(envPk));
 }
 
 export interface SignedRegimePayload {
   signer: `0x${string}`;
   signature: `0x${string}`;
+  signerMode: "server_env" | "ephemeral_sandbox";
   attestation: {
     assetId: number;
     globalVwapE8: bigint;
@@ -31,9 +52,13 @@ export interface SignedRegimePayload {
 export async function signCoinGeckoRegimeAttestation(
   feed: CoinGeckoRegimeFeed,
   chainId: number,
-  verifyingContract: `0x${string}`
+  verifyingContract: `0x${string}`,
+  explicitServerPk?: `0x${string}`
 ): Promise<SignedRegimePayload> {
-  const account = getRegimeSignerAccount();
+  const pk = resolveSignerPrivateKey(explicitServerPk);
+  const account = privateKeyToAccount(pk);
+  const signerMode =
+    explicitServerPk || isServerSignerConfigured() ? "server_env" : "ephemeral_sandbox";
 
   const attestation = {
     assetId: feed.assetId,
@@ -72,6 +97,7 @@ export async function signCoinGeckoRegimeAttestation(
   return {
     signer: account.address,
     signature,
+    signerMode,
     attestation
   };
 }

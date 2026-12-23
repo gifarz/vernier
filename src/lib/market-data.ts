@@ -48,6 +48,7 @@ export interface CoinGeckoRegimeFeed {
   assetId: number;
   coingeckoId: string;
   source: "coingecko_live" | "calibrated_mirror";
+  volatilityMethod: "coingecko_ohlc_log_returns" | "24h_abs_change_estimate" | "mirror_fallback";
   globalVwapUsd: number;
   globalVolume24hUsd: number;
   realizedVolBps: number;
@@ -353,8 +354,8 @@ export async function fetchCoinGeckoRegime(
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
 
-    // Fetch lightweight /simple/price + /tickers (without slow depth=true payload) in parallel
-    const [simpleRes, tickersRes] = await Promise.allSettled([
+    // Fetch lightweight /simple/price + /tickers (no depth=true) + /ohlc for true log-return realized volatility
+    const [simpleRes, tickersRes, ohlcRes] = await Promise.allSettled([
       fetch(
         `${baseUrl}/simple/price?ids=${asset.coingeckoId}&vs_currencies=usd&include_24hr_vol=true&include_24hr_change=true`,
         {
@@ -364,6 +365,11 @@ export async function fetchCoinGeckoRegime(
         }
       ),
       fetch(`${baseUrl}/coins/${asset.coingeckoId}/tickers?include_exchange_logo=false`, {
+        headers,
+        signal: controller.signal,
+        cache: "no-store"
+      }),
+      fetch(`${baseUrl}/coins/${asset.coingeckoId}/ohlc?vs_currency=usd&days=1`, {
         headers,
         signal: controller.signal,
         cache: "no-store"
@@ -456,10 +462,32 @@ export async function fetchCoinGeckoRegime(
       );
     }
 
-    const realizedVolBps = Math.min(
+    let realizedVolBps = Math.min(
       2200,
       Math.max(140, Math.round(Math.abs(simpleChange24h) * 85 + 190))
     );
+    let volatilityMethod: CoinGeckoRegimeFeed["volatilityMethod"] = "24h_abs_change_estimate";
+
+    if (ohlcRes.status === "fulfilled" && ohlcRes.value.ok) {
+      const candles: number[][] = await ohlcRes.value.json();
+      if (Array.isArray(candles) && candles.length >= 6) {
+        const returns: number[] = [];
+        for (let i = 1; i < candles.length; i++) {
+          const prevClose = candles[i - 1]?.[4];
+          const close = candles[i]?.[4];
+          if (prevClose > 0 && close > 0) {
+            returns.push(Math.log(close / prevClose));
+          }
+        }
+        if (returns.length > 2) {
+          const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
+          const variance = returns.reduce((a, r) => a + (r - mean) ** 2, 0) / returns.length;
+          const intradayStd = Math.sqrt(variance * returns.length);
+          realizedVolBps = Math.min(2500, Math.max(80, Math.round(intradayStd * 10_000)));
+          volatilityMethod = "coingecko_ohlc_log_returns";
+        }
+      }
+    }
 
     // Compare local HyperCore visible depth to global CoinGecko 24h volume to calibrate safe participation
     const localDepthUsd = (hyperCoreBook.top5AskDepthUsd + hyperCoreBook.top5BidDepthUsd) / 2;
@@ -482,6 +510,7 @@ export async function fetchCoinGeckoRegime(
       assetId: asset.assetId,
       coingeckoId: asset.coingeckoId,
       source: "coingecko_live",
+      volatilityMethod,
       globalVwapUsd: effectiveGlobalVwap,
       globalVolume24hUsd: finalGlobalVol,
       realizedVolBps,
@@ -550,6 +579,7 @@ export async function fetchCoinGeckoRegime(
       assetId: asset.assetId,
       coingeckoId: asset.coingeckoId,
       source: "calibrated_mirror",
+      volatilityMethod: "mirror_fallback",
       globalVwapUsd,
       globalVolume24hUsd: globalVol,
       realizedVolBps: asset.symbol === "BTC" ? 245 : 420,
